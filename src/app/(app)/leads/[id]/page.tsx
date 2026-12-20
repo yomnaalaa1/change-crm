@@ -1,0 +1,146 @@
+import { MessageCircle, Phone } from 'lucide-react';
+import { notFound } from 'next/navigation';
+import { z } from 'zod';
+
+import { BackLink } from '@/components/back-link';
+import { buttonClassName } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { ErrorState } from '@/components/ui/error-state';
+import { Tag } from '@/components/ui/tag';
+import { Timeline } from '@/components/ui/timeline';
+import { confirmPackageAction, logCallAction } from '@/features/leads/actions';
+import { LeadActionsPanel, type SuggestionView } from '@/features/leads/lead-actions-panel';
+import {
+  getLead,
+  listPackages,
+  listTimeline,
+  suggestForLead,
+  toPackageInfo,
+} from '@/features/leads/queries';
+import type { LeadOverview, PackageRow, TimelineRow } from '@/features/leads/schema';
+import { getAcademy } from '@/lib/academy-server';
+import { cairoDateString, formatDateLong } from '@/lib/dates';
+import { statusTone } from '@/lib/lead-statuses';
+import { packageTotal } from '@/lib/suggestion';
+
+interface LeadPageProps {
+  params: Promise<{ id: string }>;
+}
+
+interface LoadedLead {
+  lead: LeadOverview;
+  sold: PackageRow[];
+  timeline: TimelineRow[];
+  suggestion: SuggestionView | null;
+}
+
+export default async function LeadPage({ params }: LeadPageProps) {
+  const { id } = await params;
+  if (!z.uuid().safeParse(id).success) notFound();
+  const academy = await getAcademy();
+
+  let loaded: LoadedLead | null = null;
+  let failed = false;
+  try {
+    const lead = await getLead(academy, id);
+    if (lead !== null) {
+      const [packages, timeline] = await Promise.all([listPackages(academy), listTimeline(id)]);
+      const found = await suggestForLead(academy, lead, packages);
+      loaded = {
+        lead,
+        sold: packages.filter((item) => item.sold),
+        timeline,
+        suggestion:
+          found === null
+            ? null
+            : {
+                packageId: found.package.id,
+                packageName: found.package.name,
+                totalEgp: found.totalEgp,
+                reason: found.reason,
+              },
+      };
+    }
+  } catch {
+    failed = true;
+  }
+
+  if (failed) {
+    return (
+      <ErrorState message="Could not load this lead. Check your internet and refresh the page." />
+    );
+  }
+  if (loaded === null) notFound();
+
+  const { lead, sold, timeline, suggestion } = loaded;
+  const validPhone = lead.phone_valid && lead.phone !== null ? lead.phone : null;
+
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <BackLink fallbackHref="/leads">Back</BackLink>
+
+      <header className="space-y-2">
+        <h1 className="text-2xl font-extrabold text-ink">{lead.name}</h1>
+        <div className="flex flex-wrap gap-1.5">
+          <Tag tone={statusTone(lead.status)}>{lead.status}</Tag>
+          <Tag>{lead.source}</Tag>
+          {lead.program !== null && <Tag>{lead.program}</Tag>}
+        </div>
+        <p className="text-sm font-medium text-ink-muted tabular-nums">
+          {validPhone ?? 'No valid phone yet'}
+        </p>
+        {lead.next_follow_up !== null && (
+          <p className="text-sm font-semibold text-ink">
+            Next call: {formatDateLong(lead.next_follow_up)}
+          </p>
+        )}
+        {validPhone !== null && (
+          <div className="flex gap-2">
+            <a href={`tel:+${validPhone}`} className={buttonClassName('secondary', 'flex-1')}>
+              <Phone aria-hidden size={18} /> Call
+            </a>
+            <a
+              href={`https://wa.me/${validPhone}`}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonClassName('whatsapp', 'flex-1')}
+            >
+              <MessageCircle aria-hidden size={18} /> WhatsApp
+            </a>
+          </div>
+        )}
+        {lead.notes !== null && lead.notes !== '' && (
+          <p className="text-sm font-medium text-ink-muted">{lead.notes}</p>
+        )}
+      </header>
+
+      <LeadActionsPanel
+        leadId={lead.id}
+        suggestion={suggestion}
+        packages={sold.map((item) => ({
+          id: item.id,
+          name: item.name,
+          totalEgp: packageTotal(toPackageInfo(item)),
+        }))}
+        confirmedName={lead.package_name}
+        logCall={logCallAction}
+        confirmPackage={confirmPackageAction}
+      />
+
+      <Card>
+        <h2 className="mb-3 text-base font-extrabold text-ink">History</h2>
+        {timeline.length === 0 ? (
+          <p className="text-sm font-medium text-ink-muted">Nothing yet.</p>
+        ) : (
+          <Timeline
+            items={timeline.map((row) => ({
+              title: row.title,
+              ...(row.note !== null && row.note !== '' ? { note: row.note } : {}),
+              date: formatDateLong(cairoDateString(new Date(row.occurred_at))),
+            }))}
+          />
+        )}
+      </Card>
+    </div>
+  );
+}
