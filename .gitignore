@@ -33,6 +33,7 @@ yarn-error.log*
 # env files (can opt-in for committing if needed)
 .env*
 !.env.example
+!.env.production.example
 
 # vercel
 .vercel
@@ -50,6 +51,7 @@ supabase/import-data/
 
 # Claude / setup / design notes (local only)
 CLAUDE.md
+CLAUDE.md.bak
 AGENTS.md
 .claude/
 SETUP-WINDOWS.md
@@ -60,5 +62,9 @@ docs/
 scripts/import/
 __pycache__/
 
-# Cloudflare config
-wrangler.jsonc
+# Cloudflare build output and local secrets (wrangler.jsonc IS committed: public values only)
+/.open-next/
+.wrangler/
+.dev.vars*
+!.dev.vars.example
+cloudflare-env.d.ts
