@@ -62,3 +62,6 @@ __pycache__/
 
 # Cloudflare config
 wrangler.jsonc
+
+# backup of previous CLAUDE.md
+CLAUDE.md.bak
