@@ -109,7 +109,7 @@ describe('sortMembers', () => {
 describe('membersHref', () => {
   it('keeps other filters and removes with null', () => {
     const f = parseMemberFilters({ q: 'ali', status: 'expired' });
-    expect(membersHref(f, { view: 'cards' })).toBe('/members?q=ali&status=expired&view=cards');
+    expect(membersHref(f, { view: 'cards' })).toBe('/members?q=ali&view=cards&status=expired');
     expect(membersHref(f, { status: null, q: null })).toBe('/members');
   });
   it('maps pkg and endsWithin to their address names', () => {

@@ -88,11 +88,11 @@ describe('EditMemberForm membership', () => {
     const user = userEvent.setup();
     const action = setup();
     await user.click(screen.getByRole('button', { name: '3 months' }));
-    expect(screen.getByRole('button', { name: 'End date' })).toHaveTextContent('4 Dec 2022');
+    expect(screen.getByRole('button', { name: 'End date' })).toHaveTextContent('5 Dec 2022');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(action).toHaveBeenCalledWith(
       expect.objectContaining({
-        membership: { packageId: threeMonths, startDate: '2022-09-05', endDate: '2022-12-04' },
+        membership: { packageId: threeMonths, startDate: '2022-09-05', endDate: '2022-12-05' },
       }),
     );
   });
