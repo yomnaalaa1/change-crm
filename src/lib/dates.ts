@@ -200,6 +200,12 @@ export function formatMonthName(value: string): string {
   return MONTH_FULL_NAMES[month - 1] ?? '';
 }
 
+/** `2026-12-02` -> `2 Dec`, for a membership range such as "2 Dec to 1 Jan". */
+export function formatDayMonth(value: string): string {
+  const { month, day } = parseDate(value);
+  return `${day} ${MONTH_NAMES[month - 1] ?? ''}`;
+}
+
 const WEEKDAY_SHORT_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 /** `2026-12-23` -> `Wed 23 Dec`, for a compact call date. */

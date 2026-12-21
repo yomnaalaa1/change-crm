@@ -68,7 +68,7 @@ describe('Tag, IdBadge and DaysLeftBadge', () => {
     rerender(<DaysLeftBadge days={10} />);
     expect(screen.getByText('10 days left')).toHaveClass('text-warning');
     rerender(<DaysLeftBadge days={30} />);
-    expect(screen.getByText('30 days left')).toHaveClass('text-ink-muted');
+    expect(screen.getByText('30 days left')).toHaveClass('text-tag-neutral-ink');
   });
 });
 

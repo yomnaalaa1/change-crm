@@ -59,7 +59,7 @@ export function ColumnVisibility({ columns }: { columns: readonly ColumnOption[]
 
   return (
     <details className="relative">
-      <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-button border border-line bg-surface px-4 text-sm font-bold text-ink">
+      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center rounded-full border-[1.5px] border-line bg-surface px-4 text-[14px] font-bold text-ink hover:bg-row [&::-webkit-details-marker]:hidden">
         Columns
       </summary>
       <div className="absolute right-0 z-10 mt-1 w-52 rounded-card border border-line bg-surface p-2 shadow-card">

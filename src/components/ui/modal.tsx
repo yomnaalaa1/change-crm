@@ -4,7 +4,7 @@ import { useEffect, useRef, type ReactNode, type RefObject } from 'react';
 
 import { cn } from '@/lib/cn';
 
-type ModalPlacement = 'fullscreen' | 'bottom' | 'center';
+type ModalPlacement = 'fullscreen' | 'bottom' | 'center' | 'wide';
 
 const LAYER_CLASS: Record<1 | 2 | 3, string> = {
   1: 'z-40',
@@ -154,13 +154,15 @@ export function Modal({
     <div
       className={cn(
         'fixed inset-0 flex justify-center',
-        placement === 'bottom' ? 'items-end lg:items-center' : 'items-center',
+        placement === 'bottom' || placement === 'wide'
+          ? 'items-end lg:items-center'
+          : 'items-center',
         LAYER_CLASS[layer],
       )}
     >
       <div
         aria-hidden
-        className="absolute inset-0 bg-black/50"
+        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
         onMouseDown={() => {
           if (dismissOnBackdrop) onClose();
         }}
@@ -173,10 +175,12 @@ export function Modal({
         aria-label={label}
         tabIndex={-1}
         className={cn(
-          'relative z-10 max-h-[90vh] w-full overflow-y-auto border border-line bg-surface p-5 text-ink shadow-card outline-none',
-          placement === 'bottom'
-            ? 'max-w-lg rounded-t-card lg:rounded-card'
-            : 'mx-4 max-w-md rounded-card',
+          'relative z-10 max-h-[90vh] w-full border border-line bg-surface text-ink shadow-card outline-none',
+          placement !== 'wide' && 'overflow-y-auto p-5',
+          placement === 'bottom' && 'max-w-lg rounded-t-card lg:rounded-card',
+          placement === 'wide' &&
+            'flex max-h-[92vh] max-w-[1100px] flex-col overflow-hidden rounded-t-card lg:mx-6 lg:rounded-card',
+          placement === 'center' && 'mx-4 max-w-md rounded-card',
           className,
         )}
       >

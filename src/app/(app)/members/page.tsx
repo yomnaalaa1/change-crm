@@ -1,8 +1,8 @@
+import { Plus } from 'lucide-react';
 import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
-import { buttonClassName } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import {
@@ -16,6 +16,7 @@ import {
 } from '@/features/members/filters';
 import { MemberBoard } from '@/features/members/member-board';
 import { MemberCard } from '@/features/members/member-card';
+import { MemberRow } from '@/features/members/member-row';
 import { MemberTable } from '@/features/members/member-table';
 import { MembersToolbar, Pagination } from '@/features/members/members-toolbar';
 import { listMembers } from '@/features/members/queries';
@@ -24,6 +25,9 @@ import type { MemberOverview } from '@/features/members/schema';
 import { BulkBar, SelectionProvider } from '@/features/members/selection';
 import { getAcademy } from '@/lib/academy-server';
 import { todayInCairo } from '@/lib/dates';
+
+const ADD_MEMBER_CLASS =
+  'inline-flex h-[46px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-accent px-[18px] text-[15px] font-bold text-accent-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand lg:h-[52px] lg:gap-2.5 lg:px-[26px] lg:text-[16px]';
 
 interface MembersPageProps {
   searchParams: Promise<MemberParams>;
@@ -63,12 +67,20 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-extrabold text-ink">Members</h1>
-        <Link href="/members/new" className={buttonClassName('primary')}>
+      <header className="flex items-center justify-between gap-3 lg:items-end">
+        <div className="min-w-0">
+          <p className="text-[13px] font-semibold text-ink-muted lg:text-[15px]">
+            {members.length} members, {statusCounts.active ?? 0} active
+          </p>
+          <h1 className="font-display text-[30px] leading-[1.1] font-extrabold text-ink lg:text-[40px] lg:tracking-[-0.5px]">
+            Members
+          </h1>
+        </div>
+        <Link href="/members/new" className={ADD_MEMBER_CLASS}>
+          <Plus aria-hidden size={19} strokeWidth={2.4} />
           Add member
         </Link>
-      </div>
+      </header>
 
       {params.view !== undefined && <RememberView view={filters.view} />}
       {filters.archived && (
@@ -92,7 +104,7 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
           title="No members here"
           hint="Add a member, or change your search and filters."
           action={
-            <Link href="/members/new" className={buttonClassName('primary')}>
+            <Link href="/members/new" className={ADD_MEMBER_CLASS}>
               Add member
             </Link>
           }
@@ -101,7 +113,7 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
         <>
           <Link
             href={membersHref(filters, { showInactive: filters.showInactive ? null : '1' })}
-            className={buttonClassName('secondary')}
+            className="inline-flex min-h-11 items-center self-start rounded-full border-[1.5px] border-line bg-surface px-4 text-[14px] font-bold text-ink hover:bg-row"
           >
             {filters.showInactive ? 'Hide Inactive column' : 'Show Inactive column'}
           </Link>
@@ -112,7 +124,7 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
           />
         </>
       ) : filters.view === 'cards' ? (
-        <ul className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-3">
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {pageItems.map((member) => (
             <li key={member.id}>
               <MemberCard member={member} today={today} />
@@ -122,7 +134,16 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
       ) : (
         <SelectionProvider key={membersHref(filters, {})}>
           <BulkBar archived={filters.archived} />
-          <MemberTable members={pageItems} today={today} filters={filters} />
+          <ul className="flex flex-col gap-2.5 lg:hidden">
+            {pageItems.map((member) => (
+              <li key={member.id}>
+                <MemberRow member={member} today={today} />
+              </li>
+            ))}
+          </ul>
+          <div className="hidden lg:block">
+            <MemberTable members={pageItems} today={today} filters={filters} />
+          </div>
         </SelectionProvider>
       )}
 

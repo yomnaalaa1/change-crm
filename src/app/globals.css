@@ -38,6 +38,11 @@
   --row: #e9eefb;
   --switch-track: #dbe5ff;
 
+  /* Membership progress track and progress fills */
+  --track: #dbe5ff;
+  --bar-warning: #f59e0b;
+  --bar-danger: #e8456b;
+
   /* Lead board columns and the status dot in each column heading */
   --column: #dfe7fa;
   --status-new: #14307a;
@@ -84,14 +89,14 @@
   --avatar-4: #ec4899;
   --avatar-5: #10b981;
 
-  --success: #15803d;
-  --success-soft: #dcfce7;
+  --success: #0f6b3f;
+  --success-soft: #d8f5e4;
   --info: #1d4ed8;
   --info-soft: #dbeafe;
-  --warning: #b45309;
-  --warning-soft: #fef3c7;
-  --danger: #b91c1c;
-  --danger-soft: #fee2e2;
+  --warning: #7a4a00;
+  --warning-soft: #ffe7b8;
+  --danger: #9d1c42;
+  --danger-soft: #ffd9e2;
   --purple: #6d28d9;
   --purple-soft: #ede9fe;
   --whatsapp: #15803d;
@@ -140,6 +145,11 @@
   --row: #24242e;
   --switch-track: #24242e;
 
+  /* Membership progress track and progress fills */
+  --track: #24242e;
+  --bar-warning: #f59e0b;
+  --bar-danger: #e8456b;
+
   /* Lead board columns and the status dot in each column heading */
   --column: #101015;
   --status-new: #ff7ab3;
@@ -185,6 +195,13 @@
   --avatar-3: #ffc975;
   --avatar-4: #ff7ab3;
   --avatar-5: #c7b3ff;
+
+  --success: #7ff0cb;
+  --success-soft: #0f3a2f;
+  --warning: #ffc975;
+  --warning-soft: #3b2b0d;
+  --danger: #ff7ab3;
+  --danger-soft: #3a1026;
 
   --group-memberships: #3f1d2e;
   --group-sessions: #14532d;
@@ -235,6 +252,9 @@
 
   --color-row: var(--row);
   --color-switch-track: var(--switch-track);
+  --color-track: var(--track);
+  --color-bar-warning: var(--bar-warning);
+  --color-bar-danger: var(--bar-danger);
   --color-note: var(--note);
   --color-note-ink: var(--note-ink);
 

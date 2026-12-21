@@ -14,6 +14,7 @@ import type { CreateMemberResult } from '@/features/members/actions';
 import { DiscountFields } from '@/features/money/discount-fields';
 import { PAYMENT_METHODS, type PaymentMethod } from '@/features/money/schema';
 import { parseMoneyInput } from '@/lib/discount';
+import { isValidManualId, manualIdHint } from '@/lib/ids';
 import { formatEGP } from '@/lib/money';
 
 export interface PackageOption {
@@ -50,6 +51,10 @@ export function AddMemberForm({ suggestedId, packages, action }: AddMemberFormPr
   const [receipt, setReceipt] = useState('');
   const [memberId, setMemberId] = useState(suggestedId);
   const [confirmed, setConfirmed] = useState(false);
+  const [manualId, setManualId] = useState(false);
+  const [typing, setTyping] = useState(false);
+  const [typedId, setTypedId] = useState('');
+  const idInputId = useId();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [match, setMatch] = useState<ContactMatch | null>(null);
@@ -71,6 +76,7 @@ export function AddMemberForm({ suggestedId, packages, action }: AddMemberFormPr
         phone,
         program: academy === 'change' ? program : null,
         memberId,
+        manualId,
         contactId,
         packageId,
         startDate: packageId !== null && startDate !== '' ? startDate : null,
@@ -81,6 +87,7 @@ export function AddMemberForm({ suggestedId, packages, action }: AddMemberFormPr
         setMatch(result.match);
       } else if (result.status === 'id-changed') {
         setMemberId(result.suggestedId);
+        setManualId(false);
         setConfirmed(false);
         setError(`The next ID changed to ${result.suggestedId}. Please confirm it again.`);
       } else {
@@ -235,17 +242,82 @@ export function AddMemberForm({ suggestedId, packages, action }: AddMemberFormPr
       )}
 
       {confirmed ? (
-        <p className="text-sm font-bold text-success">ID {memberId} confirmed.</p>
+        <p className="flex flex-wrap items-center gap-2 text-sm font-bold text-success">
+          ID {memberId} confirmed{manualId ? ' (typed by you)' : ''}.
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmed(false);
+            }}
+            className="inline-flex min-h-11 items-center font-bold text-brand underline-offset-2 hover:underline"
+          >
+            Change ID
+          </button>
+        </p>
       ) : (
-        <IdConfirmCard
-          suggestedId={memberId}
-          inGolds={academy === 'change'}
-          disabled={saving}
-          onConfirm={() => {
-            setConfirmed(true);
-            setError(null);
-          }}
-        />
+        <div className="space-y-2">
+          <IdConfirmCard
+            suggestedId={manualId ? suggestedId : memberId}
+            inGolds={academy === 'change'}
+            disabled={saving}
+            onConfirm={() => {
+              setMemberId(manualId ? suggestedId : memberId);
+              setManualId(false);
+              setConfirmed(true);
+              setError(null);
+            }}
+          />
+          {typing ? (
+            <div className="space-y-2 rounded-card border border-line bg-surface p-4">
+              <label htmlFor={idInputId} className="block text-sm font-bold text-ink">
+                Or type the ID yourself
+              </label>
+              <div className="flex gap-2">
+                <input
+                  id={idInputId}
+                  value={typedId}
+                  onChange={(event) => {
+                    setTypedId(event.target.value);
+                  }}
+                  autoComplete="off"
+                  autoCapitalize="none"
+                  placeholder={academy === 'change' ? 'cf601' : 'x12'}
+                  className={`${inputClass} flex-1`}
+                />
+                <Button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    if (!isValidManualId(academy, typedId)) {
+                      setError(manualIdHint(academy));
+                      return;
+                    }
+                    setMemberId(typedId.trim().toLowerCase());
+                    setManualId(true);
+                    setConfirmed(true);
+                    setError(null);
+                  }}
+                >
+                  Use this ID
+                </Button>
+              </div>
+              <p className="text-xs font-medium text-ink-muted">
+                An ID that was used before can never be used again. We check it when you save.
+              </p>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="ghost"
+              className="w-full"
+              onClick={() => {
+                setTyping(true);
+              }}
+            >
+              Type an ID myself
+            </Button>
+          )}
+        </div>
       )}
 
       {match !== null && (

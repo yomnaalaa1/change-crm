@@ -200,6 +200,12 @@ describe('PackageEditor edit', () => {
     expect(save).toBeEnabled();
 
     await user.click(save);
+    await user.click(
+      within(screen.getByRole('alertdialog', { name: 'Save changes to this package?' })).getByRole(
+        'button',
+        { name: 'Save changes' },
+      ),
+    );
     expect(actions.updatePackageAction).toHaveBeenCalledWith({
       id: 'p1',
       name: '1 month',
@@ -243,6 +249,12 @@ describe('PackageEditor edit', () => {
     const save = within(dialog).getByRole('button', { name: 'Save changes' });
     expect(save).toBeEnabled();
     await user.click(save);
+    await user.click(
+      within(screen.getByRole('alertdialog', { name: 'Save changes to this package?' })).getByRole(
+        'button',
+        { name: 'Save changes' },
+      ),
+    );
     expect(actions.updatePackageAction).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'p1', duration: '' }),
     );

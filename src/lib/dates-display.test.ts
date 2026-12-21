@@ -5,6 +5,7 @@ import {
   formatDateHeading,
   formatDateLong,
   formatDateShort,
+  formatDayMonth,
   formatMonthName,
 } from './dates';
 
@@ -54,5 +55,12 @@ describe('addDays', () => {
 
   it('can go backwards', () => {
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28');
+  });
+});
+
+describe('formatDayMonth', () => {
+  it('writes the day and the short month', () => {
+    expect(formatDayMonth('2026-12-02')).toBe('2 Dec');
+    expect(formatDayMonth('2027-01-01')).toBe('1 Jan');
   });
 });

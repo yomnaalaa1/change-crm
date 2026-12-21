@@ -88,7 +88,7 @@ export function FilterBar({
           />
         </div>
 
-        <details open={active} className="group relative">
+        <details className="group relative">
           <summary
             aria-label="Filters and sorting"
             className={`inline-flex size-12 cursor-pointer list-none items-center justify-center gap-2 rounded-full border-[1.5px] border-line bg-surface text-[15px] font-bold text-ink transition-colors hover:bg-row lg:h-[50px] lg:w-auto lg:px-5 [&::-webkit-details-marker]:hidden ${FOCUS_CLASS}`}

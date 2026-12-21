@@ -164,6 +164,7 @@ export function PackageEditor({ academy, mode, initial, onClose }: PackageEditor
   const [attempted, setAttempted] = useState(false);
   const [touched, setTouched] = useState({ name: false, price: false, other: false });
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [confirmSave, setConfirmSave] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const titleId = useId();
@@ -181,6 +182,7 @@ export function PackageEditor({ academy, mode, initial, onClose }: PackageEditor
   const otherErrorId = useId();
   const groupCountLabelId = useId();
   const discardTitleId = useId();
+  const saveTitleId = useId();
   const historyToken = useId();
 
   const customDuration =
@@ -346,10 +348,35 @@ export function PackageEditor({ academy, mode, initial, onClose }: PackageEditor
     });
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setAttempted(true);
     if (!valid || priceEgp === null || !durationValid || !dirty || saving) return;
+    // Changing an existing package asks first. A new package saves straight away.
+    if (mode === 'edit') {
+      setConfirmSave(true);
+      return;
+    }
+    void save();
+  }
+
+  /** What changes if Yomna confirms, in plain words. */
+  function changeSummary(): string[] {
+    const lines: string[] = [];
+    const before = parseMoneyInput(baseline.price);
+    if (priceEgp !== null && before !== priceEgp) {
+      lines.push(
+        `Price: ${before === null ? baseline.price : formatEGP(before)} to ${formatEGP(priceEgp)} EGP`,
+      );
+    }
+    if (baseline.sold !== state.sold) {
+      lines.push(state.sold ? 'It will be on sale again.' : 'It will be hidden from sale.');
+    }
+    return lines;
+  }
+
+  async function save() {
+    if (priceEgp === null || saving) return;
     setError(null);
     setSaving(true);
     const payload = {
@@ -381,14 +408,14 @@ export function PackageEditor({ academy, mode, initial, onClose }: PackageEditor
   return (
     <>
       <Modal
-        placement="fullscreen"
+        placement="wide"
         layer={1}
         labelledBy={titleId}
         onClose={requestClose}
-        dismissOnBackdrop={false}
+        dismissOnBackdrop
       >
-        <div className="mx-auto flex min-h-full w-full max-w-[1200px] flex-col">
-          <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-app px-4 py-2 lg:px-8">
+        <div className="flex min-h-0 w-full flex-1 flex-col">
+          <header className="flex shrink-0 items-center gap-2 border-b border-line bg-surface px-4 py-2 lg:px-8">
             <button
               type="button"
               onClick={requestClose}
@@ -404,7 +431,7 @@ export function PackageEditor({ academy, mode, initial, onClose }: PackageEditor
 
           <form
             onSubmit={handleSubmit}
-            className="flex-1 px-4 py-4 lg:px-8 lg:py-6"
+            className="min-h-0 flex-1 overflow-y-auto px-4 py-4 lg:px-8 lg:py-6"
             noValidate
             aria-label={mode === 'edit' ? 'Edit package' : 'New package'}
           >
@@ -828,6 +855,54 @@ export function PackageEditor({ academy, mode, initial, onClose }: PackageEditor
             finish({ type: 'hidden' });
           }}
         />
+      )}
+
+      {confirmSave && (
+        <Modal
+          placement="center"
+          layer={3}
+          role="alertdialog"
+          labelledBy={saveTitleId}
+          onClose={() => {
+            setConfirmSave(false);
+          }}
+        >
+          <div className="space-y-3">
+            <h2 id={saveTitleId} className="text-lg font-extrabold text-ink">
+              Save changes to this package?
+            </h2>
+            <p className="text-sm font-medium text-ink-muted">
+              It updates {state.name.trim()} for new suggestions and sales.
+            </p>
+            {changeSummary().length > 0 && (
+              <ul className="list-disc space-y-0.5 pl-5 text-sm font-semibold text-ink">
+                {changeSummary().map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-col gap-2 pt-1 sm:flex-row sm:justify-end">
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  setConfirmSave(false);
+                }}
+                className="w-full sm:w-auto"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={() => {
+                  setConfirmSave(false);
+                  void save();
+                }}
+                className="w-full sm:w-auto"
+              >
+                Save changes
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
 
       {confirmDiscard && (
