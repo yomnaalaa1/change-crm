@@ -30,7 +30,7 @@ export function AcademySwitch({ value, onChange }: AcademySwitchProps) {
               onChange(academy);
             }}
             className={cn(
-              'min-h-10 flex-1 rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
+              'min-h-11 flex-1 rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
               selected ? 'bg-hero text-hero-ink' : 'text-ink-muted',
             )}
