@@ -2,17 +2,22 @@ import { describe, expect, it } from 'vitest';
 
 import { createPackageSchema, isValidDuration, updatePackageSchema } from './schema';
 
-const valid = {
+const fields = {
   name: 'Offer 30%',
   priceEgp: 11900,
   duration: '12 months',
   peopleCount: 1,
   perPerson: false,
 };
+const valid = { ...fields, sold: true };
 
 describe('createPackageSchema', () => {
   it('accepts a normal package', () => {
     expect(createPackageSchema.safeParse(valid).success).toBe(true);
+  });
+  it('needs to know if the package is on sale', () => {
+    expect(createPackageSchema.safeParse(fields).success).toBe(false);
+    expect(createPackageSchema.safeParse({ ...valid, sold: false }).success).toBe(true);
   });
   it('trims the name and rejects an empty one', () => {
     expect(createPackageSchema.parse({ ...valid, name: '  Annual  ' }).name).toBe('Annual');
@@ -30,12 +35,19 @@ describe('createPackageSchema', () => {
   it('rejects fewer than 1 person', () => {
     expect(createPackageSchema.safeParse({ ...valid, peopleCount: 0 }).success).toBe(false);
   });
-  it('needs a uuid to update', () => {
+  it('needs a uuid and the sale switch to update', () => {
     expect(updatePackageSchema.safeParse(valid).success).toBe(false);
     expect(
       updatePackageSchema.safeParse({ ...valid, id: '8f14e45f-ceea-4e67-9a4b-3f6a2b1c9d10' })
         .success,
     ).toBe(true);
+    expect(createPackageSchema.safeParse(fields).success).toBe(false);
+    expect(
+      updatePackageSchema.safeParse({
+        ...fields,
+        id: '8f14e45f-ceea-4e67-9a4b-3f6a2b1c9d10',
+      }).success,
+    ).toBe(false);
   });
 });
 

@@ -18,6 +18,7 @@ import {
 import { getAcademy } from '@/lib/academy-server';
 import { addPackageDuration, todayInCairo } from '@/lib/dates';
 import { discountFromPaid } from '@/lib/discount';
+import { isValidManualId, manualIdHint } from '@/lib/ids';
 import { normalizePhone } from '@/lib/phone';
 import { packageTotal } from '@/lib/suggestion';
 import { createClient } from '@/lib/supabase/server';
@@ -48,12 +49,20 @@ export async function createMemberAction(input: unknown): Promise<CreateMemberRe
   const hasPhone = member.phone !== '';
 
   try {
-    // 1. The ID must still be the suggested one. Yomna confirmed exactly this ID.
-    const suggested = await suggestMemberId(academy);
-    if (suggested !== member.memberId) return { status: 'id-changed', suggestedId: suggested };
-    const taken = await findIdUse(academy, member.memberId);
+    // 1. The ID is either the suggested one Yomna confirmed (it must still be the next one),
+    //    or one she typed herself (right format, never used before).
+    const memberId = member.manualId ? member.memberId.toLowerCase() : member.memberId;
+    if (member.manualId) {
+      if (!isValidManualId(academy, memberId)) {
+        return { status: 'error', message: manualIdHint(academy) };
+      }
+    } else {
+      const suggested = await suggestMemberId(academy);
+      if (suggested !== memberId) return { status: 'id-changed', suggestedId: suggested };
+    }
+    const taken = await findIdUse(academy, memberId);
     if (taken !== null) {
-      return { status: 'error', message: idTakenMessage(member.memberId, taken) };
+      return { status: 'error', message: idTakenMessage(memberId, taken) };
     }
 
     // 2. Duplicate check by phone. Yomna decides what to do with a match.
@@ -91,7 +100,7 @@ export async function createMemberAction(input: unknown): Promise<CreateMemberRe
       p_phone_valid: hasPhone ? phone.valid : false,
       p_phone_note: hasPhone ? phone.reason : 'No phone yet',
       p_program: academy === 'change' ? member.program : null,
-      p_member_id: member.memberId,
+      p_member_id: memberId,
       p_contact_id: member.contactId,
       p_package_id: packageId,
       p_start: start,
@@ -270,11 +279,6 @@ const assignIdSchema = z.object({
   manual: z.boolean().default(false),
 });
 
-const MANUAL_ID_PATTERN = {
-  change: /^(cf[0-9]+|[0-9]{4,5})$/,
-  xfit: /^x[0-9]+$/,
-} as const;
-
 /**
  * Give an ID to a member who has none. Either the suggested ID Yomna confirmed (only if it is
  * still the next one), or an ID she typed herself. A typed ID must have the right format and
@@ -291,14 +295,8 @@ export async function assignMemberIdAction(input: unknown): Promise<AssignIdResu
   try {
     const academy = await getAcademy();
     if (manual) {
-      if (!MANUAL_ID_PATTERN[academy].test(memberId)) {
-        return {
-          status: 'error',
-          message:
-            academy === 'change'
-              ? "Use an ID like cf600, or a Gold's number with 4 or 5 digits."
-              : 'Use an ID like x12.',
-        };
+      if (!isValidManualId(academy, memberId)) {
+        return { status: 'error', message: manualIdHint(academy) };
       }
     } else {
       const suggested = await suggestMemberId(academy);

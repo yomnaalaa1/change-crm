@@ -24,7 +24,11 @@ export interface LeadFilters {
   source: LeadSource | null;
   followUp: FollowUpFilter;
   sort: LeadSort;
+  page: number;
 }
+
+/** Leads per page in the list and card views. */
+export const PAGE_SIZE = 25;
 
 type Param = string | string[] | undefined;
 
@@ -36,6 +40,7 @@ export interface LeadParams {
   source?: Param;
   followUp?: Param;
   sort?: Param;
+  page?: Param;
 }
 
 function first(value: Param): string {
@@ -61,6 +66,7 @@ export function parseLeadFilters(params: LeadParams): LeadFilters {
     source: pick(LEAD_SOURCES, first(params.source)),
     followUp: pick(FOLLOW_UPS, first(params.followUp)) ?? 'any',
     sort: pick(LEAD_SORTS, first(params.sort)) ?? 'newest',
+    page: Math.min(Math.max(Math.trunc(Number(first(params.page))) || 1, 1), 10_000),
   };
 }
 
@@ -185,6 +191,35 @@ export function leadsHref(filters: LeadFilters, change: Partial<LeadFilters> = {
   if (next.source !== null) params.set('source', next.source);
   if (next.followUp !== 'any') params.set('followUp', next.followUp);
   if (next.sort !== 'newest') params.set('sort', next.sort);
+  // Any other change goes back to page 1; only a page change keeps the number.
+  if (change.page !== undefined && next.page > 1) params.set('page', String(next.page));
   const text = params.toString();
   return text === '' ? '/leads' : `/leads?${text}`;
+}
+
+export interface PageResult<T> {
+  items: T[];
+  page: number;
+  pageCount: number;
+  from: number;
+  to: number;
+}
+
+/** Cuts a list into pages. A page past the end shows the last page. */
+export function paginate<T>(
+  list: readonly T[],
+  page: number,
+  size: number = PAGE_SIZE,
+): PageResult<T> {
+  const pageCount = Math.max(1, Math.ceil(list.length / size));
+  const current = Math.min(Math.max(page, 1), pageCount);
+  const start = (current - 1) * size;
+  const items = list.slice(start, start + size);
+  return {
+    items,
+    page: current,
+    pageCount,
+    from: items.length === 0 ? 0 : start + 1,
+    to: start + items.length,
+  };
 }

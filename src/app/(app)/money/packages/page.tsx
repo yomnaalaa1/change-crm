@@ -1,7 +1,8 @@
 import { BackLink } from '@/components/back-link';
 import { ErrorState } from '@/components/ui/error-state';
 import { listPackages, toPackageInfo } from '@/features/leads/queries';
-import { PackageManager, type ManagedPackage } from '@/features/packages/package-manager';
+import { PackageManager } from '@/features/packages/package-manager';
+import type { ManagedPackage } from '@/features/packages/types';
 import { getAcademy } from '@/lib/academy-server';
 import { packageTotal } from '@/lib/suggestion';
 
@@ -25,13 +26,13 @@ export default async function PackagesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-4">
+    <div className="space-y-4">
       <BackLink fallbackHref="/money">Back</BackLink>
       <h1 className="text-2xl font-extrabold text-ink">Packages and prices</h1>
       {packages === null ? (
         <ErrorState message="Could not load the packages. Check your internet and refresh the page." />
       ) : (
-        <PackageManager key={academy} packages={packages} />
+        <PackageManager key={academy} academy={academy} packages={packages} />
       )}
     </div>
   );

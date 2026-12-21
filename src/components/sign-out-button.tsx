@@ -1,7 +1,7 @@
 import { LogOut } from 'lucide-react';
 
 interface SignOutButtonProps {
-  /** "icon" is for the phone top bar. "full" is for the sidebar. */
+  /** "icon" is for the phone header. "full" is for the sidebar. */
   variant?: 'full' | 'icon';
 }
 
@@ -13,14 +13,14 @@ export function SignOutButton({ variant = 'full' }: SignOutButtonProps) {
         <button
           type="submit"
           aria-label="Sign out"
-          className="inline-flex size-11 items-center justify-center rounded-button text-ink-muted"
+          className="inline-flex size-11 items-center justify-center rounded-full text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <LogOut aria-hidden size={20} strokeWidth={2} />
         </button>
       ) : (
         <button
           type="submit"
-          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-button bg-white/10 px-4 text-sm font-bold text-white"
+          className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-line px-4 text-sm font-bold text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           <LogOut aria-hidden size={18} strokeWidth={2} />
           Sign out

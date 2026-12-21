@@ -5,24 +5,19 @@ import type { Academy } from '@/lib/ids';
 interface AcademySwitchProps {
   value: Academy;
   onChange: (next: Academy) => void;
-  /** Use "onDark" inside the dark sidebar. */
+  /** Kept for the dark sidebar callers. The tokens already handle both themes. */
   tone?: 'default' | 'onDark';
 }
 
 const ACADEMIES: readonly Academy[] = ['change', 'xfit'];
 
 /** Segmented control: Change / X Fit. */
-export function AcademySwitch({ value, onChange, tone = 'default' }: AcademySwitchProps) {
-  const onDark = tone === 'onDark';
-
+export function AcademySwitch({ value, onChange }: AcademySwitchProps) {
   return (
     <div
       role="group"
       aria-label="Academy"
-      className={cn(
-        'inline-flex w-full rounded-button p-1',
-        onDark ? 'bg-white/10' : 'border border-line bg-divider',
-      )}
+      className="inline-flex w-full rounded-full bg-switch-track p-1"
     >
       {ACADEMIES.map((academy) => {
         const selected = academy === value;
@@ -35,15 +30,9 @@ export function AcademySwitch({ value, onChange, tone = 'default' }: AcademySwit
               onChange(academy);
             }}
             className={cn(
-              'min-h-11 flex-1 rounded-[10px] px-3 text-sm font-bold transition-colors',
+              'min-h-11 flex-1 rounded-full px-4 py-2 text-[13px] font-bold transition-colors',
               'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-              selected
-                ? onDark
-                  ? 'bg-brand-soft text-brand-soft-ink'
-                  : 'bg-brand text-brand-ink'
-                : onDark
-                  ? 'text-white/80'
-                  : 'text-ink-muted',
+              selected ? 'bg-hero text-hero-ink' : 'text-ink-muted',
             )}
           >
             {ACADEMY_LABELS[academy]}

@@ -48,3 +48,41 @@ export function targetProgress(target: number, achieved: number, expected: numbe
     barExpectedPercent: barExpected,
   };
 }
+
+export interface TargetCoverage {
+  /** Share of the target covered if everything lands. Can go above 100. */
+  coveredPercent: number;
+  /** What is still missing after collected + expected. Never below 0. */
+  stillNeeded: number;
+  /** Widths for the three-part bar. Together they never go above 100. */
+  collectedWidth: number;
+  renewalsWidth: number;
+  leadsWidth: number;
+}
+
+/** Money page hero: how much of the target is covered if every expected payment lands. */
+export function targetCoverage(
+  target: number,
+  collected: number,
+  fromRenewals: number,
+  fromLeads: number,
+): TargetCoverage {
+  assertMoney('Target', target);
+  assertMoney('Collected', collected);
+  assertMoney('Expected from renewals', fromRenewals);
+  assertMoney('Expected from leads', fromLeads);
+
+  const share = (amount: number): number => (target > 0 ? (amount / target) * 100 : 0);
+  const collectedWidth = Math.min(100, share(collected));
+  const renewalsWidth = Math.min(100 - collectedWidth, share(fromRenewals));
+  const leadsWidth = Math.min(100 - collectedWidth - renewalsWidth, share(fromLeads));
+  const total = collected + fromRenewals + fromLeads;
+
+  return {
+    coveredPercent: Math.round(share(total)),
+    stillNeeded: Math.max(0, target - total),
+    collectedWidth,
+    renewalsWidth,
+    leadsWidth,
+  };
+}
