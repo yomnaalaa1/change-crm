@@ -18,19 +18,21 @@ test.describe('login form', () => {
     await page.getByLabel('Email').fill('not-an-email');
     await page.getByLabel('Password').fill('x');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Type a valid email address.');
+    // Inside the form only: Next.js adds its own hidden role="alert" route announcer.
+    await expect(page.locator('form').getByRole('alert')).toHaveText('Type a valid email address.');
   });
 
   test('asks for the password', async ({ page }) => {
     await page.goto('/login');
     await page.getByLabel('Email').fill('yomna@example.com');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByRole('alert')).toHaveText('Type your password.');
+    await expect(page.locator('form').getByRole('alert')).toHaveText('Type your password.');
   });
 
   test('touch targets are at least 44px', async ({ page }) => {
     await page.goto('/login');
-    for (const target of await page.locator('button, input').all()) {
+    // Only what a person can see and tap: hidden inputs have no size.
+    for (const target of await page.locator('button:visible, input:visible').all()) {
       const box = await target.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.5);
     }
