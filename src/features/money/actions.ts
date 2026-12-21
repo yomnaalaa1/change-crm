@@ -2,11 +2,13 @@
 
 import { revalidatePath } from 'next/cache';
 
-import { listPackages } from '@/features/leads/queries';
+import { listPackages, toPackageInfo } from '@/features/leads/queries';
 import { recordSaleSchema, setTargetSchema } from '@/features/money/schema';
 import { getAcademy } from '@/lib/academy-server';
 import { addPackageDuration } from '@/lib/dates';
+import { discountFromPaid } from '@/lib/discount';
 import { monthStart } from '@/lib/month';
+import { packageTotal } from '@/lib/suggestion';
 import { createClient } from '@/lib/supabase/server';
 
 const SAVE_ERROR = 'Could not save. Check your internet and try again.';
@@ -55,8 +57,13 @@ export async function recordSaleAction(input: unknown): Promise<ActionResult> {
     const end =
       pkg.duration === null ? sale.startDate : addPackageDuration(sale.startDate, pkg.duration);
 
+    // List price and discount come from the package row, never from the browser.
+    const listPrice = packageTotal(toPackageInfo(pkg));
+
     const supabase = await createClient();
     const { error } = await supabase.rpc('record_sale', {
+      p_list_price_egp: listPrice,
+      p_discount_egp: discountFromPaid(listPrice, sale.amountEgp).egp,
       p_person_id: sale.personId,
       p_package_id: sale.packageId,
       p_start: sale.startDate,

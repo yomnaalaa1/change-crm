@@ -1,11 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import { FilterBar } from '@/features/leads/filter-bar';
+import type { LeadFilters } from '@/features/leads/filters';
 import { LeadBoard } from '@/features/leads/lead-board';
 import { LeadCard } from '@/features/leads/lead-card';
+import { LeadList } from '@/features/leads/lead-list';
 import type { LeadOverview } from '@/features/leads/schema';
 import { StatusChips } from '@/features/leads/status-chips';
+import { ViewToggle } from '@/features/leads/view-toggle';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ refresh: vi.fn(), push: vi.fn(), replace: vi.fn(), back: vi.fn() }),
@@ -47,10 +51,20 @@ describe('LeadCard', () => {
   });
 });
 
+const filters: LeadFilters = {
+  status: 'open',
+  q: '',
+  view: 'auto',
+  program: null,
+  source: null,
+  followUp: 'any',
+  sort: 'newest',
+};
+
 describe('StatusChips', () => {
   it('marks the active chip and keeps the search text in the links', () => {
     const counts = { open: 3, closed: 1, New: 2 } as never;
-    render(<StatusChips active="New" q="sara" counts={counts} />);
+    render(<StatusChips filters={{ ...filters, status: 'New', q: 'sara' }} counts={counts} />);
     const active = screen.getByRole('link', { name: /^New/ });
     expect(active).toHaveAttribute('aria-current', 'page');
     expect(active).toHaveAttribute('href', '/leads?status=New&q=sara');
@@ -64,6 +78,66 @@ describe('LeadBoard', () => {
     const column = screen.getByRole('region', { name: 'New' });
     expect(column).toHaveTextContent('Sara Ahmed');
     expect(screen.getByRole('region', { name: 'Interested' })).not.toHaveTextContent('Sara');
+  });
+});
+
+describe('LeadBoard columns', () => {
+  it('shows a no-leads note in an empty column and can show a single column', () => {
+    render(<LeadBoard leads={[lead]} statuses={['New', 'Came']} />);
+    expect(screen.getAllByRole('region')).toHaveLength(2);
+    expect(screen.getByRole('region', { name: 'Came' })).toHaveTextContent('No leads here');
+  });
+
+  it('leaves the status tag off the cards because the column says it', () => {
+    render(<LeadBoard leads={[lead]} statuses={['New']} />);
+    // "New" appears once: the column heading. The card has no "New" tag.
+    expect(within(screen.getByRole('region', { name: 'New' })).getAllByText('New')).toHaveLength(1);
+  });
+});
+
+describe('LeadList', () => {
+  it('shows one linked row per lead with the key facts', () => {
+    render(<LeadList leads={[lead]} />);
+    const row = screen.getByRole('link', { name: /Sara Ahmed/ });
+    expect(row).toHaveAttribute('href', `/leads/${lead.id}`);
+    expect(row).toHaveTextContent('201015336450');
+    expect(row).toHaveTextContent('New');
+    expect(row).toHaveTextContent('Meta ad');
+    expect(row).toHaveTextContent('4,500 EGP');
+  });
+});
+
+describe('ViewToggle', () => {
+  it('marks the chosen view and keeps the other choices in the links', () => {
+    render(<ViewToggle filters={{ ...filters, view: 'list', q: 'sara' }} />);
+    expect(screen.getByRole('link', { name: 'List' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: 'Board' })).toHaveAttribute(
+      'href',
+      '/leads?q=sara&view=board',
+    );
+  });
+});
+
+describe('FilterBar', () => {
+  it('hides the program filter at X Fit and the Guest/Tour source at Change', () => {
+    const { rerender } = render(<FilterBar filters={filters} academy="change" />);
+    expect(screen.getByLabelText('Program')).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Guest/Tour' })).not.toBeInTheDocument();
+    rerender(<FilterBar filters={filters} academy="xfit" />);
+    expect(screen.queryByLabelText('Program')).not.toBeInTheDocument();
+    expect(screen.getByRole('option', { name: 'Guest/Tour' })).toBeInTheDocument();
+  });
+
+  it('offers Clear filters only when something is chosen', () => {
+    const { rerender } = render(<FilterBar filters={filters} academy="change" />);
+    expect(screen.queryByRole('link', { name: 'Clear filters' })).not.toBeInTheDocument();
+    rerender(
+      <FilterBar filters={{ ...filters, program: 'Ladies', view: 'board' }} academy="change" />,
+    );
+    expect(screen.getByRole('link', { name: 'Clear filters' })).toHaveAttribute(
+      'href',
+      '/leads?view=board',
+    );
   });
 });
 

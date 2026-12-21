@@ -75,6 +75,8 @@ export interface MemberFilters {
   page: number;
   /** Rows per page (list and cards). */
   size: PageSize;
+  /** Show deleted (archived) members instead. */
+  archived: boolean;
   /** Board only: show the Inactive column. */
   showInactive: boolean;
 }
@@ -115,6 +117,7 @@ export function parseMemberFilters(params: MemberParams): MemberFilters {
     endFrom: dateOrNull(first(params.endfrom)),
     endTo: dateOrNull(first(params.endto)),
     size: PAGE_SIZES.find((item) => String(item) === first(params.size)) ?? PAGE_SIZE,
+    archived: first(params.archived) === '1',
     showInactive: first(params.inactive) === '1',
     page: Math.min(Math.max(Math.trunc(Number(first(params.page))) || 1, 1), 10_000),
   };
@@ -229,6 +232,7 @@ export function membersHref(
     endfrom: filters.endFrom,
     endto: filters.endTo,
     size: filters.size === PAGE_SIZE ? null : String(filters.size),
+    archived: filters.archived ? '1' : null,
     inactive: filters.showInactive ? '1' : null,
     // Any other change goes back to page 1.
     page: null,

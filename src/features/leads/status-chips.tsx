@@ -1,7 +1,7 @@
 import Link from 'next/link';
 
 import { chipClassName } from '@/components/ui/chip';
-import { leadsHref, type LeadFilter } from '@/features/leads/filters';
+import { leadsHref, type LeadFilter, type LeadFilters } from '@/features/leads/filters';
 import { LEAD_STATUSES, isClosedStatus } from '@/lib/lead-statuses';
 
 const CHIPS: readonly { filter: LeadFilter; label: string }[] = [
@@ -13,21 +13,20 @@ const CHIPS: readonly { filter: LeadFilter; label: string }[] = [
 ];
 
 interface StatusChipsProps {
-  active: LeadFilter;
-  q: string;
+  filters: LeadFilters;
   counts: Record<LeadFilter, number>;
 }
 
 /** Filter chips. They are links, so the page works without scripts and can be bookmarked. */
-export function StatusChips({ active, q, counts }: StatusChipsProps) {
+export function StatusChips({ filters, counts }: StatusChipsProps) {
   return (
     <nav aria-label="Filter leads by status" className="flex gap-2 overflow-x-auto pb-1">
       {CHIPS.map(({ filter, label }) => (
         <Link
           key={filter}
-          href={leadsHref(filter, q)}
-          aria-current={active === filter ? 'page' : undefined}
-          className={chipClassName(active === filter, 'shrink-0')}
+          href={leadsHref(filters, { status: filter })}
+          aria-current={filters.status === filter ? 'page' : undefined}
+          className={chipClassName(filters.status === filter, 'shrink-0')}
         >
           {label}
           <span className="text-xs font-bold tabular-nums opacity-90">{counts[filter]}</span>

@@ -46,6 +46,9 @@ export const paymentRowSchema = z.object({
   receipt_no: z.string().nullable(),
   paid_at: z.string(),
   person_id: z.uuid(),
+  /** Only present once the discount migration is applied. */
+  list_price_egp: z.number().int().nullable().optional(),
+  discount_egp: z.number().int().optional(),
 });
 
 export const targetRowSchema = z.object({ amount_egp: z.number().int() });

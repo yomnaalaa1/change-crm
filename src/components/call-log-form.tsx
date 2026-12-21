@@ -4,6 +4,7 @@ import { useId, useState, type FormEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { DatePicker } from '@/components/ui/date-picker';
 import { addDays, todayInCairo } from '@/lib/dates';
 import { CALL_RESULTS, needsFollowUp, type CallResult } from '@/lib/lead-statuses';
 
@@ -121,15 +122,11 @@ export function CallLogForm({ onSave, today }: CallLogFormProps) {
               <label htmlFor={dateId} className="mb-1 block text-xs font-semibold text-ink-muted">
                 Date
               </label>
-              <input
+              <DatePicker
                 id={dateId}
-                type="date"
                 min={getToday()}
                 value={pickedDate}
-                onChange={(event) => {
-                  setPickedDate(event.target.value);
-                }}
-                className="min-h-11 rounded-button border border-line bg-surface px-3 text-sm font-medium text-ink"
+                onValueChange={setPickedDate}
               />
             </div>
           )}

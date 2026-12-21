@@ -59,3 +59,6 @@ docs/
 # Data import scripts (local only)
 scripts/import/
 __pycache__/
+
+# Cloudflare config
+wrangler.jsonc

@@ -88,7 +88,7 @@ describe('EditMemberForm membership', () => {
     const user = userEvent.setup();
     const action = setup();
     await user.click(screen.getByRole('button', { name: '3 months' }));
-    expect(screen.getByLabelText('End date')).toHaveValue('2022-12-04');
+    expect(screen.getByRole('button', { name: 'End date' })).toHaveTextContent('4 Dec 2022');
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(action).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -97,16 +97,16 @@ describe('EditMemberForm membership', () => {
     );
   });
 
-  it('lets the dates be typed by hand', async () => {
+  it('lets the end date be picked from the calendar', async () => {
     academyValue = 'change';
     const user = userEvent.setup();
     const action = setup();
-    await user.clear(screen.getByLabelText('End date'));
-    await user.type(screen.getByLabelText('End date'), '2022-11-01');
+    await user.click(screen.getByRole('button', { name: 'End date' }));
+    await user.click(screen.getByRole('button', { name: /October 20th/ }));
     await user.click(screen.getByRole('button', { name: 'Save changes' }));
     expect(action).toHaveBeenCalledWith(
       expect.objectContaining({
-        membership: { packageId: null, startDate: '2022-09-05', endDate: '2022-11-01' },
+        membership: { packageId: null, startDate: '2022-09-05', endDate: '2022-10-20' },
       }),
     );
   });

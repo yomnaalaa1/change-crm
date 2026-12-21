@@ -3,15 +3,27 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
-import { findContactByPhone, listPackages, type ContactMatch } from '@/features/leads/queries';
-import { suggestMemberId } from '@/features/members/queries';
-import { createMemberSchema, updateMemberSchema } from '@/features/members/schema';
+import {
+  findContactByPhone,
+  listPackages,
+  toPackageInfo,
+  type ContactMatch,
+} from '@/features/leads/queries';
+import { findIdUse, idTakenMessage, suggestMemberId } from '@/features/members/queries';
+import {
+  archiveMembersSchema,
+  createMemberSchema,
+  updateMemberSchema,
+} from '@/features/members/schema';
 import { getAcademy } from '@/lib/academy-server';
 import { addPackageDuration, todayInCairo } from '@/lib/dates';
+import { discountFromPaid } from '@/lib/discount';
 import { normalizePhone } from '@/lib/phone';
+import { packageTotal } from '@/lib/suggestion';
 import { createClient } from '@/lib/supabase/server';
 
 const SAVE_ERROR = 'Could not save. Check your internet and try again.';
+const UNIQUE_VIOLATION = '23505';
 
 export type CreateMemberResult =
   | { status: 'created'; personId: string }
@@ -39,6 +51,10 @@ export async function createMemberAction(input: unknown): Promise<CreateMemberRe
     // 1. The ID must still be the suggested one. Yomna confirmed exactly this ID.
     const suggested = await suggestMemberId(academy);
     if (suggested !== member.memberId) return { status: 'id-changed', suggestedId: suggested };
+    const taken = await findIdUse(academy, member.memberId);
+    if (taken !== null) {
+      return { status: 'error', message: idTakenMessage(member.memberId, taken) };
+    }
 
     // 2. Duplicate check by phone. Yomna decides what to do with a match.
     if (phone.valid && member.contactId === null) {
@@ -50,7 +66,11 @@ export async function createMemberAction(input: unknown): Promise<CreateMemberRe
     let packageId: string | null = null;
     let start: string | null = null;
     let end: string | null = null;
+    let listPrice: number | null = null;
     if (member.packageId !== null) {
+      if (member.payment === null) {
+        return { status: 'error', message: 'Type the amount paid and pick how they paid.' };
+      }
       const pkg = (await listPackages(academy)).find(
         (item) => item.id === member.packageId && item.sold,
       );
@@ -58,7 +78,10 @@ export async function createMemberAction(input: unknown): Promise<CreateMemberRe
       packageId = pkg.id;
       start = member.startDate ?? todayInCairo();
       end = pkg.duration === null ? start : addPackageDuration(start, pkg.duration);
+      // List price and discount come from the package row, never from the browser.
+      listPrice = packageTotal(toPackageInfo(pkg));
     }
+    const payment = member.packageId === null ? null : member.payment;
 
     const supabase = await createClient();
     const { data, error } = await supabase.rpc('create_member', {
@@ -73,12 +96,26 @@ export async function createMemberAction(input: unknown): Promise<CreateMemberRe
       p_package_id: packageId,
       p_start: start,
       p_end: end,
+      ...(payment !== null && listPrice !== null
+        ? {
+            p_amount_egp: payment.amountEgp,
+            p_method: payment.method,
+            p_receipt_no: payment.receiptNo,
+            p_list_price_egp: listPrice,
+            p_discount_egp: discountFromPaid(listPrice, payment.amountEgp).egp,
+          }
+        : {}),
     });
+    if (error?.code === UNIQUE_VIOLATION) {
+      return { status: 'error', message: 'This receipt number was already used.' };
+    }
     if (error !== null || typeof data !== 'string') {
       return { status: 'error', message: SAVE_ERROR };
     }
 
     revalidatePath('/members');
+    revalidatePath('/money');
+    revalidatePath('/');
     return { status: 'created', personId: data };
   } catch {
     return { status: 'error', message: SAVE_ERROR };
@@ -268,6 +305,11 @@ export async function assignMemberIdAction(input: unknown): Promise<AssignIdResu
       if (suggested !== memberId) return { status: 'id-changed', suggestedId: suggested };
     }
 
+    const taken = await findIdUse(academy, memberId);
+    if (taken !== null && taken.personId !== personId) {
+      return { status: 'error', message: idTakenMessage(memberId, taken) };
+    }
+
     const supabase = await createClient();
     // Only a member who has no ID yet can get one. The database also refuses a reused ID.
     const { data, error } = await supabase
@@ -292,4 +334,39 @@ export async function assignMemberIdAction(input: unknown): Promise<AssignIdResu
   revalidatePath('/members');
   revalidatePath(`/members/${personId}`);
   return { status: 'saved' };
+}
+
+export type ArchiveMembersResult = { ok: true; count: number } | { ok: false; message: string };
+
+async function setArchived(input: unknown, archived: boolean): Promise<ArchiveMembersResult> {
+  const parsed = archiveMembersSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? 'Pick the members.' };
+  }
+  try {
+    const academy = await getAcademy();
+    const supabase = await createClient();
+    // Nothing is removed. Only the "deleted" mark changes, so the ID stays used.
+    const { data, error } = await supabase
+      .from('people')
+      .update({ deleted_at: archived ? new Date().toISOString() : null })
+      .in('id', parsed.data.ids)
+      .eq('academy', academy)
+      .select('id');
+    if (error !== null) return { ok: false, message: SAVE_ERROR };
+    if (data.length === 0) return { ok: false, message: 'No member was changed.' };
+    revalidatePath('/members');
+    return { ok: true, count: data.length };
+  } catch {
+    return { ok: false, message: SAVE_ERROR };
+  }
+}
+
+/** "Delete" = hide. The member, their ID and their history stay and can be restored. */
+export async function archiveMembersAction(input: unknown): Promise<ArchiveMembersResult> {
+  return setArchived(input, true);
+}
+
+export async function restoreMembersAction(input: unknown): Promise<ArchiveMembersResult> {
+  return setArchived(input, false);
 }

@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { IdBadge } from '@/components/ui/id-badge';
 import { Tag, type TagTone } from '@/components/ui/tag';
+import { ArchiveDialog } from '@/features/members/archive-dialog';
 import type { ColumnOption } from '@/features/members/column-visibility';
 import {
   DEFAULT_DIRECTION,
@@ -14,6 +15,7 @@ import {
   type StatusFilter,
 } from '@/features/members/filters';
 import type { MemberOverview } from '@/features/members/schema';
+import { RowCheckbox, SelectAllCheckbox } from '@/features/members/selection';
 import { formatDateLong } from '@/lib/dates';
 
 export const TABLE_COLUMNS: readonly (ColumnOption & { sort?: MemberSort })[] = [
@@ -39,6 +41,8 @@ const STATUS_TONE: Record<StatusFilter, TagTone> = {
 
 const ICON =
   'inline-flex size-11 items-center justify-center rounded-button focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand';
+const DANGER_LINK =
+  'inline-flex min-h-11 items-center font-bold text-danger underline-offset-2 hover:underline';
 const LINK =
   'inline-flex min-h-11 items-center font-bold text-brand underline-offset-2 hover:underline';
 
@@ -59,6 +63,9 @@ export function MemberTable({
         <caption className="sr-only">Members</caption>
         <thead>
           <tr className="border-b border-line">
+            <th scope="col" className="w-11 px-2 py-1">
+              <SelectAllCheckbox items={members.map((m) => ({ id: m.id, label: m.name }))} />
+            </th>
             {TABLE_COLUMNS.map((column) => {
               const sorted = column.sort !== undefined && column.sort === filters.sort;
               return (
@@ -94,6 +101,9 @@ export function MemberTable({
             const phone = member.phone_valid ? member.phone : null;
             return (
               <tr key={member.id} className="border-b border-divider last:border-b-0">
+                <td className="px-2 py-1">
+                  <RowCheckbox id={member.id} label={member.name} />
+                </td>
                 <td
                   data-col="code"
                   className="px-3.5 py-2 whitespace-nowrap text-ink-muted tabular-nums"
@@ -172,6 +182,19 @@ export function MemberTable({
                     >
                       View
                     </Link>
+                    <ArchiveDialog
+                      items={[{ id: member.id, label: member.name }]}
+                      mode={filters.archived ? 'restore' : 'archive'}
+                      trigger={
+                        <button
+                          type="button"
+                          className={DANGER_LINK}
+                          aria-label={`${filters.archived ? 'Restore' : 'Delete'} ${member.name}`}
+                        >
+                          {filters.archived ? 'Restore' : 'Delete'}
+                        </button>
+                      }
+                    />
                   </span>
                 </td>
               </tr>

@@ -1,20 +1,36 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyLeadFilters,
   countByFilter,
+  hasActiveFilters,
   leadsHref,
+  matchesFollowUp,
   matchesSearch,
   matchesStatusFilter,
   parseLeadFilters,
+  sortLeads,
+  type LeadFilters,
 } from './filters';
+
+const DEFAULTS: LeadFilters = {
+  status: 'open',
+  q: '',
+  view: 'auto',
+  program: null,
+  source: null,
+  followUp: 'any',
+  sort: 'newest',
+};
 
 describe('parseLeadFilters', () => {
   it('defaults to open leads and no search', () => {
-    expect(parseLeadFilters({})).toEqual({ status: 'open', q: '' });
+    expect(parseLeadFilters({})).toEqual(DEFAULTS);
   });
 
   it('reads a status and a search', () => {
     expect(parseLeadFilters({ status: 'Interested', q: ' marwa ' })).toEqual({
+      ...DEFAULTS,
       status: 'Interested',
       q: 'marwa',
     });
@@ -102,11 +118,173 @@ describe('countByFilter', () => {
   });
 });
 
+describe('parseLeadFilters — view, program, source, next call, sort', () => {
+  it('reads every new choice', () => {
+    expect(
+      parseLeadFilters({
+        view: 'list',
+        program: 'Ladies',
+        source: 'Meta ad',
+        followUp: 'overdue',
+        sort: 'money',
+      }),
+    ).toEqual({
+      ...DEFAULTS,
+      view: 'list',
+      program: 'Ladies',
+      source: 'Meta ad',
+      followUp: 'overdue',
+      sort: 'money',
+    });
+  });
+
+  it('falls back to the defaults for unknown values', () => {
+    expect(
+      parseLeadFilters({
+        view: 'grid',
+        program: 'Kick Boxing',
+        source: 'TikTok',
+        followUp: 'later',
+        sort: 'random',
+      }),
+    ).toEqual(DEFAULTS);
+  });
+});
+
+describe('matchesFollowUp', () => {
+  const today = '2026-12-21';
+  const on = (next_follow_up: string | null) => ({ next_follow_up });
+
+  it('any matches everything', () => {
+    expect(matchesFollowUp(on(null), 'any', today)).toBe(true);
+    expect(matchesFollowUp(on('2030-01-01'), 'any', today)).toBe(true);
+  });
+
+  it('overdue is before today only', () => {
+    expect(matchesFollowUp(on('2026-12-20'), 'overdue', today)).toBe(true);
+    expect(matchesFollowUp(on('2026-12-21'), 'overdue', today)).toBe(false);
+    expect(matchesFollowUp(on(null), 'overdue', today)).toBe(false);
+  });
+
+  it('today is exactly today', () => {
+    expect(matchesFollowUp(on('2026-12-21'), 'today', today)).toBe(true);
+    expect(matchesFollowUp(on('2026-12-22'), 'today', today)).toBe(false);
+  });
+
+  it('week is today up to 7 days ahead, across a month end', () => {
+    expect(matchesFollowUp(on('2026-12-21'), 'week', today)).toBe(true);
+    expect(matchesFollowUp(on('2026-12-28'), 'week', today)).toBe(true);
+    expect(matchesFollowUp(on('2026-12-29'), 'week', today)).toBe(false);
+    expect(matchesFollowUp(on('2026-12-20'), 'week', today)).toBe(false);
+    expect(matchesFollowUp(on('2027-01-03'), 'week', '2026-12-30')).toBe(true);
+  });
+
+  it('none is a lead without a date', () => {
+    expect(matchesFollowUp(on(null), 'none', today)).toBe(true);
+    expect(matchesFollowUp(on('2026-12-21'), 'none', today)).toBe(false);
+  });
+});
+
+describe('applyLeadFilters', () => {
+  const base = {
+    phone: '201015336450',
+    next_follow_up: null,
+    source: 'Manual' as const,
+    program: null,
+  };
+  const leads = [
+    { ...base, name: 'Sara', program: 'Ladies' as const, source: 'Meta ad' as const },
+    { ...base, name: 'Omar', program: 'Mixed' as const },
+    { ...base, name: 'Nour', program: 'Ladies' as const, next_follow_up: '2026-12-20' },
+  ];
+  const today = '2026-12-21';
+
+  it('does nothing with default choices', () => {
+    expect(applyLeadFilters(leads, DEFAULTS, today)).toHaveLength(3);
+  });
+
+  it('narrows by program, source and next call together', () => {
+    expect(applyLeadFilters(leads, { ...DEFAULTS, program: 'Ladies' }, today)).toHaveLength(2);
+    expect(
+      applyLeadFilters(leads, { ...DEFAULTS, program: 'Ladies', source: 'Meta ad' }, today).map(
+        (lead) => lead.name,
+      ),
+    ).toEqual(['Sara']);
+    expect(
+      applyLeadFilters(leads, { ...DEFAULTS, followUp: 'overdue' }, today).map((l) => l.name),
+    ).toEqual(['Nour']);
+  });
+
+  it('keeps the search working with the other choices', () => {
+    expect(applyLeadFilters(leads, { ...DEFAULTS, q: 'omar', program: 'Ladies' }, today)).toEqual(
+      [],
+    );
+  });
+});
+
+describe('sortLeads', () => {
+  const leads = [
+    { name: 'bravo', expected_egp: 100, next_follow_up: '2026-12-25' },
+    { name: 'Alpha', expected_egp: 900, next_follow_up: null },
+    { name: 'charlie', expected_egp: 0, next_follow_up: '2026-12-22' },
+  ];
+
+  it('newest keeps the database order and does not change the input', () => {
+    const copy = [...leads];
+    expect(sortLeads(leads, 'newest').map((l) => l.name)).toEqual(['bravo', 'Alpha', 'charlie']);
+    expect(leads).toEqual(copy);
+  });
+
+  it('sorts by name ignoring letter case', () => {
+    expect(sortLeads(leads, 'name').map((l) => l.name)).toEqual(['Alpha', 'bravo', 'charlie']);
+  });
+
+  it('sorts by expected money, highest first', () => {
+    expect(sortLeads(leads, 'money').map((l) => l.name)).toEqual(['Alpha', 'bravo', 'charlie']);
+  });
+
+  it('sorts by next call, soonest first, no date last', () => {
+    expect(sortLeads(leads, 'call').map((l) => l.name)).toEqual(['charlie', 'bravo', 'Alpha']);
+  });
+});
+
+describe('hasActiveFilters', () => {
+  it('is false for the defaults, even with a view or status chosen', () => {
+    expect(hasActiveFilters(DEFAULTS)).toBe(false);
+    expect(hasActiveFilters({ ...DEFAULTS, view: 'board', status: 'Came' })).toBe(false);
+  });
+
+  it('is true when anything is narrowed', () => {
+    expect(hasActiveFilters({ ...DEFAULTS, q: 'a' })).toBe(true);
+    expect(hasActiveFilters({ ...DEFAULTS, program: 'Mixed' })).toBe(true);
+    expect(hasActiveFilters({ ...DEFAULTS, sort: 'name' })).toBe(true);
+  });
+});
+
 describe('leadsHref', () => {
-  it('builds the address and keeps the search text', () => {
-    expect(leadsHref('open', '')).toBe('/leads');
-    expect(leadsHref('Came', '')).toBe('/leads?status=Came');
-    expect(leadsHref('open', 'marwa')).toBe('/leads?q=marwa');
-    expect(leadsHref('closed', 'a b')).toBe('/leads?status=closed&q=a+b');
+  it('builds the address and leaves defaults out', () => {
+    expect(leadsHref(DEFAULTS)).toBe('/leads');
+    expect(leadsHref(DEFAULTS, { status: 'Came' })).toBe('/leads?status=Came');
+    expect(leadsHref({ ...DEFAULTS, q: 'marwa' })).toBe('/leads?q=marwa');
+    expect(leadsHref({ ...DEFAULTS, q: 'a b' }, { status: 'closed' })).toBe(
+      '/leads?status=closed&q=a+b',
+    );
+  });
+
+  it('keeps every other choice when one changes', () => {
+    const filters: LeadFilters = {
+      ...DEFAULTS,
+      view: 'list',
+      program: 'Ladies',
+      source: 'Walk-in',
+      followUp: 'today',
+      sort: 'call',
+    };
+    expect(leadsHref(filters, { status: 'New' })).toBe(
+      '/leads?status=New&view=list&program=Ladies&source=Walk-in&followUp=today&sort=call',
+    );
+    expect(leadsHref(filters, { view: 'auto' })).toBe(
+      '/leads?program=Ladies&source=Walk-in&followUp=today&sort=call',
+    );
   });
 });

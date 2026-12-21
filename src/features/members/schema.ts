@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { PROGRAMS } from '@/features/leads/schema';
+import { PAYMENT_METHODS } from '@/features/money/schema';
 import { isValidDateString } from '@/lib/dates';
 
 export const createMemberSchema = z.object({
@@ -17,6 +18,19 @@ export const createMemberSchema = z.object({
     .string()
     .refine((value) => isValidDateString(value), { message: 'Pick a valid start date.' })
     .nullable(),
+  /** What the member paid for the package. Required when a package is picked. */
+  payment: z
+    .object({
+      amountEgp: z
+        .number('Type the amount paid in EGP.')
+        .int('Use whole EGP, no decimals.')
+        .min(1, 'The amount must be more than 0.')
+        .max(10_000_000, 'That amount is too big.'),
+      method: z.enum(PAYMENT_METHODS, 'Pick how they paid.'),
+      receiptNo: z.string().trim().max(40, 'The receipt number is too long.'),
+    })
+    .nullable()
+    .default(null),
 });
 
 export type CreateMemberInput = z.infer<typeof createMemberSchema>;
@@ -68,6 +82,15 @@ export const memberOverviewSchema = z.object({
   /** Only present once the Gold's ID migration is applied. */
   golds_id: z.string().nullable().optional(),
   phone_note: z.string().nullable().optional(),
+  /** Only present once the archive migration is applied. Set = deleted (archived). */
+  deleted_at: z.string().nullable().optional(),
+  /** 'crm' = added in the CRM (new). 'imported' = was already in the system (old). */
+  source: z.enum(['crm', 'imported']).optional(),
+});
+
+/** Delete or restore several members at once. */
+export const archiveMembersSchema = z.object({
+  ids: z.array(z.uuid()).min(1, 'Pick at least one member.').max(500, 'Pick 500 members or fewer.'),
 });
 
 export type MemberOverview = z.infer<typeof memberOverviewSchema>;

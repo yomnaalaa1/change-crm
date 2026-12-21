@@ -13,7 +13,14 @@ const PROGRAM_TONE: Record<string, TagTone> = {
 };
 
 /** One lead in the list or on the board. The whole card opens the lead. */
-export function LeadCard({ lead }: { lead: LeadOverview }) {
+export function LeadCard({
+  lead,
+  showStatus = true,
+}: {
+  lead: LeadOverview;
+  /** On the board the column already says the status, so the tag is left out. */
+  showStatus?: boolean;
+}) {
   return (
     <Link
       href={`/leads/${lead.id}`}
@@ -21,7 +28,7 @@ export function LeadCard({ lead }: { lead: LeadOverview }) {
     >
       <div className="flex items-start justify-between gap-2">
         <p className="min-w-0 truncate text-base font-bold text-ink">{lead.name}</p>
-        <Tag tone={statusTone(lead.status)}>{lead.status}</Tag>
+        {showStatus && <Tag tone={statusTone(lead.status)}>{lead.status}</Tag>}
       </div>
       <p className="mt-0.5 text-sm font-medium text-ink-muted tabular-nums">
         {lead.phone_valid && lead.phone !== null ? lead.phone : 'No valid phone yet'}

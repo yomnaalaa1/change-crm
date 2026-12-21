@@ -21,6 +21,7 @@ import { MembersToolbar, Pagination } from '@/features/members/members-toolbar';
 import { listMembers } from '@/features/members/queries';
 import { RememberView } from '@/features/members/remember-view';
 import type { MemberOverview } from '@/features/members/schema';
+import { BulkBar, SelectionProvider } from '@/features/members/selection';
 import { getAcademy } from '@/lib/academy-server';
 import { todayInCairo } from '@/lib/dates';
 
@@ -43,7 +44,7 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
   let members: MemberOverview[] = [];
   let failed = false;
   try {
-    members = await listMembers(academy);
+    members = await listMembers(academy, filters.archived);
   } catch {
     failed = true;
   }
@@ -70,6 +71,11 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
       </div>
 
       {params.view !== undefined && <RememberView view={filters.view} />}
+      {filters.archived && (
+        <p className="rounded-card border border-line bg-warning-soft p-3 text-sm font-semibold text-warning">
+          You are looking at deleted members. Tick one or more and press Restore to bring them back.
+        </p>
+      )}
       <MembersToolbar
         filters={filters}
         packages={packages}
@@ -114,7 +120,10 @@ export default async function MembersPage({ searchParams }: MembersPageProps) {
           ))}
         </ul>
       ) : (
-        <MemberTable members={pageItems} today={today} filters={filters} />
+        <SelectionProvider key={membersHref(filters, {})}>
+          <BulkBar archived={filters.archived} />
+          <MemberTable members={pageItems} today={today} filters={filters} />
+        </SelectionProvider>
       )}
 
       {!failed && filters.view !== 'board' && (

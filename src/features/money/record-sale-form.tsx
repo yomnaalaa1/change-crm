@@ -5,7 +5,9 @@ import { useId, useState, type FormEvent } from 'react';
 import { useFinishTo } from '@/components/nav-history';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { DatePicker } from '@/components/ui/date-picker';
 import type { ActionResult } from '@/features/money/actions';
+import { DiscountFields } from '@/features/money/discount-fields';
 import { PAYMENT_METHODS, type PaymentMethod } from '@/features/money/schema';
 import { formatEGP } from '@/lib/money';
 
@@ -35,11 +37,11 @@ export function RecordSaleForm({
 }: RecordSaleFormProps) {
   const finish = useFinishTo(`/members/${personId}`);
   const startId = useId();
-  const amountId = useId();
   const receiptId = useId();
   const initial = options.find((item) => item.id === defaultPackageId);
   const [packageId, setPackageId] = useState<string | null>(initial?.id ?? null);
   const [amount, setAmount] = useState(initial === undefined ? '' : String(initial.totalEgp));
+  const selected = options.find((item) => item.id === packageId);
   const [start, setStart] = useState(defaultStart);
   const [method, setMethod] = useState<PaymentMethod | null>(null);
   const [receipt, setReceipt] = useState('');
@@ -100,31 +102,17 @@ export function RecordSaleForm({
         <label htmlFor={startId} className="mb-1 block text-sm font-bold text-ink">
           Start date
         </label>
-        <input
-          id={startId}
-          type="date"
-          value={start}
-          onChange={(event) => {
-            setStart(event.target.value);
-          }}
-          className={inputClass}
-        />
+        <DatePicker id={startId} value={start} onValueChange={setStart} />
       </div>
 
-      <div>
-        <label htmlFor={amountId} className="mb-1 block text-sm font-bold text-ink">
-          Amount paid (EGP)
-        </label>
-        <input
-          id={amountId}
-          inputMode="numeric"
-          value={amount}
-          onChange={(event) => {
-            setAmount(event.target.value);
-          }}
-          className={inputClass}
+      {selected !== undefined && (
+        <DiscountFields
+          key={selected.id}
+          listPrice={selected.totalEgp}
+          amount={amount}
+          onAmountChange={setAmount}
         />
-      </div>
+      )}
 
       <fieldset>
         <legend className="mb-2 text-sm font-bold text-ink">How did they pay?</legend>

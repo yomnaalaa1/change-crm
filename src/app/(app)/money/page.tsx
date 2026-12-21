@@ -1,3 +1,5 @@
+import Link from 'next/link';
+
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { StatTile } from '@/components/ui/stat-tile';
@@ -12,8 +14,17 @@ import {
 import { SetTargetForm } from '@/features/money/set-target-form';
 import { getAcademy } from '@/lib/academy-server';
 import { cairoDateString, formatDateLong, todayInCairo } from '@/lib/dates';
+import { discountFromPaid } from '@/lib/discount';
 import { formatEGP } from '@/lib/money';
 import { monthOf } from '@/lib/month';
+
+function discountLabel(payment: PaymentRow): string | null {
+  const discount = payment.discount_egp ?? 0;
+  const list = payment.list_price_egp ?? 0;
+  if (discount <= 0 || list <= 0) return null;
+  const { percent } = discountFromPaid(list, list - discount);
+  return `${percent}% off (${formatEGP(discount)} EGP)`;
+}
 
 export default async function MoneyPage() {
   const academy = await getAcademy();
@@ -63,6 +74,14 @@ export default async function MoneyPage() {
             />
           </div>
 
+          <Link
+            href="/money/packages"
+            className="flex min-h-11 items-center justify-between rounded-card border border-line bg-surface p-4 text-base font-extrabold text-ink"
+          >
+            Manage packages and prices
+            <span aria-hidden="true">›</span>
+          </Link>
+
           <Card>
             <SetTargetForm
               key={`${academy}-${month}`}
@@ -88,6 +107,11 @@ export default async function MoneyPage() {
                         {payment.method}
                         {payment.receipt_no !== null && ` · ${payment.receipt_no}`}
                       </p>
+                      {discountLabel(payment) !== null && (
+                        <p className="text-xs font-semibold text-success">
+                          {discountLabel(payment)}
+                        </p>
+                      )}
                     </div>
                     <p className="text-xs font-semibold text-ink-muted">
                       {formatDateLong(cairoDateString(new Date(payment.paid_at)))}

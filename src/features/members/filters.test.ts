@@ -177,6 +177,16 @@ describe('expired in the last N days', () => {
   });
 });
 
+describe('archived', () => {
+  it('is on only for archived=1 and survives other changes', () => {
+    expect(parseMemberFilters({}).archived).toBe(false);
+    expect(parseMemberFilters({ archived: 'yes' }).archived).toBe(false);
+    const f = parseMemberFilters({ archived: '1' });
+    expect(f.archived).toBe(true);
+    expect(membersHref(f, { status: 'active' })).toBe('/members?status=active&archived=1');
+  });
+});
+
 describe('pagination', () => {
   const list = Array.from({ length: 60 }, (_, i) => i);
   it('cuts pages of 25', () => {

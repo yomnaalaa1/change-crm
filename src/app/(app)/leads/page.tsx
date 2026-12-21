@@ -3,21 +3,40 @@ import Link from 'next/link';
 import { buttonClassName } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
+import { FilterBar } from '@/features/leads/filter-bar';
 import {
+  applyLeadFilters,
   countByFilter,
-  matchesSearch,
   matchesStatusFilter,
   parseLeadFilters,
+  sortLeads,
+  type LeadParams,
 } from '@/features/leads/filters';
 import { LeadBoard } from '@/features/leads/lead-board';
 import { LeadCard } from '@/features/leads/lead-card';
+import { LeadList } from '@/features/leads/lead-list';
 import { listLeads } from '@/features/leads/queries';
 import type { LeadOverview } from '@/features/leads/schema';
 import { StatusChips } from '@/features/leads/status-chips';
+import { ViewToggle } from '@/features/leads/view-toggle';
 import { getAcademy } from '@/lib/academy-server';
+import { todayInCairo } from '@/lib/dates';
+import { BOARD_STATUSES, type LeadStatus } from '@/lib/lead-statuses';
 
 interface LeadsPageProps {
-  searchParams: Promise<{ status?: string | string[]; q?: string | string[] }>;
+  searchParams: Promise<LeadParams>;
+}
+
+function CardGrid({ leads }: { leads: readonly LeadOverview[] }) {
+  return (
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {leads.map((lead) => (
+        <li key={lead.id}>
+          <LeadCard lead={lead} />
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 export default async function LeadsPage({ searchParams }: LeadsPageProps) {
@@ -32,9 +51,20 @@ export default async function LeadsPage({ searchParams }: LeadsPageProps) {
     failed = true;
   }
 
-  const searched = leads.filter((lead) => matchesSearch(lead, filters.q));
-  const counts = countByFilter(searched);
-  const shown = searched.filter((lead) => matchesStatusFilter(lead.status, filters.status));
+  // Search, program, source and next call narrow the list first. The chip counts follow them.
+  const narrowed = applyLeadFilters(leads, filters, todayInCairo());
+  const counts = countByFilter(narrowed);
+  const shown = sortLeads(
+    narrowed.filter((lead) => matchesStatusFilter(lead.status, filters.status)),
+    filters.sort,
+  );
+
+  // The board only has columns for open leads. A closed filter falls back to cards.
+  const boardStatuses: readonly LeadStatus[] =
+    filters.status === 'open' || filters.status === 'closed'
+      ? BOARD_STATUSES
+      : BOARD_STATUSES.filter((status) => status === filters.status);
+  const boardPossible = filters.status !== 'closed';
 
   return (
     <div className="space-y-4">
@@ -45,28 +75,19 @@ export default async function LeadsPage({ searchParams }: LeadsPageProps) {
         </Link>
       </div>
 
-      <form action="/leads" method="get" role="search" className="flex gap-2">
-        {filters.status !== 'open' && <input type="hidden" name="status" value={filters.status} />}
-        <label htmlFor="lead-search" className="sr-only">
-          Search by name or phone
-        </label>
-        <input
-          id="lead-search"
-          name="q"
-          defaultValue={filters.q}
-          placeholder="Search name or phone"
-          className="min-h-11 min-w-0 flex-1 rounded-button border border-line bg-surface px-3 text-base font-medium text-ink"
-        />
-        <button type="submit" className={buttonClassName('secondary')}>
-          Search
-        </button>
-      </form>
+      <FilterBar filters={filters} academy={academy} />
 
       {failed ? (
         <ErrorState message="Could not load the leads. Check your internet and refresh the page." />
       ) : (
         <>
-          <StatusChips active={filters.status} q={filters.q} counts={counts} />
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <ViewToggle filters={filters} />
+            <p className="text-sm font-semibold text-ink-muted" aria-live="polite">
+              {shown.length} {shown.length === 1 ? 'lead' : 'leads'}
+            </p>
+          </div>
+          <StatusChips filters={filters} counts={counts} />
           {shown.length === 0 ? (
             <EmptyState
               title="No leads here"
@@ -79,26 +100,28 @@ export default async function LeadsPage({ searchParams }: LeadsPageProps) {
             />
           ) : (
             <>
-              <ul className="space-y-3 lg:hidden">
-                {shown.map((lead) => (
-                  <li key={lead.id}>
-                    <LeadCard lead={lead} />
-                  </li>
-                ))}
-              </ul>
-              <div className="hidden lg:block">
-                {filters.status === 'open' ? (
-                  <LeadBoard leads={shown} />
+              {filters.view === 'list' && <LeadList leads={shown} />}
+              {filters.view === 'cards' && <CardGrid leads={shown} />}
+              {filters.view === 'board' &&
+                (boardPossible ? (
+                  <LeadBoard leads={shown} statuses={boardStatuses} />
                 ) : (
-                  <ul className="grid grid-cols-3 gap-3">
-                    {shown.map((lead) => (
-                      <li key={lead.id}>
-                        <LeadCard lead={lead} />
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+                  <CardGrid leads={shown} />
+                ))}
+              {filters.view === 'auto' && (
+                <>
+                  <div className="lg:hidden">
+                    <LeadList leads={shown} />
+                  </div>
+                  <div className="hidden lg:block">
+                    {filters.status === 'open' ? (
+                      <LeadBoard leads={shown} />
+                    ) : (
+                      <CardGrid leads={shown} />
+                    )}
+                  </div>
+                </>
+              )}
             </>
           )}
         </>

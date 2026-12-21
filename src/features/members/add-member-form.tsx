@@ -6,10 +6,14 @@ import { useId, useState, type FormEvent } from 'react';
 import { useAcademy } from '@/components/academy-provider';
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { DatePicker } from '@/components/ui/date-picker';
 import { IdConfirmCard } from '@/components/ui/id-confirm-card';
 import type { ContactMatch } from '@/features/leads/queries';
 import { PROGRAMS, type Program } from '@/features/leads/schema';
 import type { CreateMemberResult } from '@/features/members/actions';
+import { DiscountFields } from '@/features/money/discount-fields';
+import { PAYMENT_METHODS, type PaymentMethod } from '@/features/money/schema';
+import { parseMoneyInput } from '@/lib/discount';
 import { formatEGP } from '@/lib/money';
 
 export interface PackageOption {
@@ -34,11 +38,16 @@ export function AddMemberForm({ suggestedId, packages, action }: AddMemberFormPr
   const nameId = useId();
   const phoneId = useId();
   const startId = useId();
+  const receiptId = useId();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [program, setProgram] = useState<Program | null>(null);
   const [packageId, setPackageId] = useState<string | null>(null);
+  const selected = packages.find((item) => item.id === packageId);
   const [startDate, setStartDate] = useState('');
+  const [amount, setAmount] = useState('');
+  const [method, setMethod] = useState<PaymentMethod | null>(null);
+  const [receipt, setReceipt] = useState('');
   const [memberId, setMemberId] = useState(suggestedId);
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -46,10 +55,18 @@ export function AddMemberForm({ suggestedId, packages, action }: AddMemberFormPr
   const [match, setMatch] = useState<ContactMatch | null>(null);
 
   async function submit(contactId: string | null) {
+    let payment: { amountEgp: number; method: PaymentMethod; receiptNo: string } | null = null;
+    if (selected !== undefined) {
+      const amountEgp = parseMoneyInput(amount);
+      if (amountEgp === null || amountEgp < 1) return setError('Type the amount paid in EGP.');
+      if (method === null) return setError('Pick how they paid.');
+      payment = { amountEgp, method, receiptNo: receipt };
+    }
     setError(null);
     setSaving(true);
     try {
       const result = await action({
+        payment,
         name,
         phone,
         program: academy === 'change' ? program : null,
@@ -149,30 +166,73 @@ export function AddMemberForm({ suggestedId, packages, action }: AddMemberFormPr
               key={item.id}
               selected={packageId === item.id}
               onClick={() => {
-                setPackageId(packageId === item.id ? null : item.id);
+                const unpick = packageId === item.id;
+                setPackageId(unpick ? null : item.id);
+                setAmount(unpick ? '' : String(item.totalEgp));
               }}
             >
               {item.name} · {formatEGP(item.totalEgp)}
             </Chip>
           ))}
         </div>
-        {packageId !== null && (
+        {selected !== undefined && (
           <div className="mt-2">
             <label htmlFor={startId} className="mb-1 block text-xs font-semibold text-ink-muted">
               Start date (empty = today)
             </label>
-            <input
+            <DatePicker
               id={startId}
-              type="date"
               value={startDate}
-              onChange={(event) => {
-                setStartDate(event.target.value);
-              }}
-              className="min-h-11 rounded-button border border-line bg-surface px-3 text-sm font-medium text-ink"
+              onValueChange={setStartDate}
+              placeholder="Today"
+              clearable
             />
           </div>
         )}
       </fieldset>
+
+      {selected !== undefined && (
+        <>
+          <DiscountFields
+            key={selected.id}
+            listPrice={selected.totalEgp}
+            amount={amount}
+            onAmountChange={setAmount}
+          />
+
+          <fieldset>
+            <legend className="mb-2 text-sm font-bold text-ink">How did they pay?</legend>
+            <div className="flex flex-wrap gap-2">
+              {PAYMENT_METHODS.map((item) => (
+                <Chip
+                  key={item}
+                  selected={method === item}
+                  onClick={() => {
+                    setMethod(item);
+                  }}
+                >
+                  {item}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+
+          <div>
+            <label htmlFor={receiptId} className="mb-1 block text-sm font-bold text-ink">
+              Receipt number <span className="font-medium text-ink-muted">(optional)</span>
+            </label>
+            <input
+              id={receiptId}
+              value={receipt}
+              onChange={(event) => {
+                setReceipt(event.target.value);
+              }}
+              autoComplete="off"
+              className={inputClass}
+            />
+          </div>
+        </>
+      )}
 
       {confirmed ? (
         <p className="text-sm font-bold text-success">ID {memberId} confirmed.</p>

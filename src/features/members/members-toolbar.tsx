@@ -3,6 +3,7 @@ import Link from 'next/link';
 
 import { buttonClassName } from '@/components/ui/button';
 import { chipClassName } from '@/components/ui/chip';
+import { DatePickerField } from '@/components/ui/date-picker';
 import { PROGRAMS } from '@/features/leads/schema';
 import { ColumnVisibility } from '@/features/members/column-visibility';
 import {
@@ -70,6 +71,7 @@ export function MembersToolbar({
           {filters.size !== PAGE_SIZES[0] && (
             <input type="hidden" name="size" value={filters.size} />
           )}
+          {filters.archived && <input type="hidden" name="archived" value="1" />}
           {filters.dir && <input type="hidden" name="dir" value={filters.dir} />}
           {filters.expiredWithin && (
             <input type="hidden" name="expired" value={filters.expiredWithin} />
@@ -144,6 +146,7 @@ export function MembersToolbar({
         className="grid grid-cols-2 items-end gap-2 sm:grid-cols-3 lg:grid-cols-7"
       >
         {filters.q && <input type="hidden" name="q" value={filters.q} />}
+        {filters.archived && <input type="hidden" name="archived" value="1" />}
         {filters.showInactive && <input type="hidden" name="inactive" value="1" />}
         {filters.status && <input type="hidden" name="status" value={filters.status} />}
         {filters.view !== 'list' && <input type="hidden" name="view" value={filters.view} />}
@@ -301,6 +304,16 @@ export function MembersToolbar({
           Showing {shown} of {total} members
         </p>
         <div className="flex gap-2">
+          <Link
+            href={membersHref(filters, {
+              archived: filters.archived ? null : '1',
+              status: null,
+              page: null,
+            })}
+            className={buttonClassName('ghost')}
+          >
+            {filters.archived ? 'Back to members' : 'Archived members'}
+          </Link>
           <a href={exportHref(filters)} className={buttonClassName('secondary')}>
             Export
           </a>
@@ -324,7 +337,7 @@ function DateField({
 }) {
   return (
     <Field id={id} label={label}>
-      <input id={id} name={name} type="date" defaultValue={value ?? ''} className={SELECT} />
+      <DatePickerField id={id} name={name} defaultValue={value ?? ''} />
     </Field>
   );
 }

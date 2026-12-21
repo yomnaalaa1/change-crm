@@ -7,6 +7,7 @@ import { useAcademy } from '@/components/academy-provider';
 import { useFinishTo } from '@/components/nav-history';
 import { Button, buttonClassName } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
+import { DatePicker } from '@/components/ui/date-picker';
 import { PROGRAMS, type Program } from '@/features/leads/schema';
 import type { UpdateMemberResult } from '@/features/members/actions';
 import { addPackageDuration } from '@/lib/dates';
@@ -193,29 +194,13 @@ export function EditMemberForm({
               <label htmlFor={startId} className="mb-1 block text-sm font-bold text-ink">
                 Start date
               </label>
-              <input
-                id={startId}
-                type="date"
-                value={startDate}
-                onChange={(event) => {
-                  setStartDate(event.target.value);
-                }}
-                className={inputClass}
-              />
+              <DatePicker id={startId} value={startDate} onValueChange={setStartDate} />
             </div>
             <div>
               <label htmlFor={endId} className="mb-1 block text-sm font-bold text-ink">
                 End date
               </label>
-              <input
-                id={endId}
-                type="date"
-                value={endDate}
-                onChange={(event) => {
-                  setEndDate(event.target.value);
-                }}
-                className={inputClass}
-              />
+              <DatePicker id={endId} value={endDate} onValueChange={setEndDate} />
             </div>
           </div>
         </>

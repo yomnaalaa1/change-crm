@@ -26,7 +26,7 @@ export async function listPaymentsInMonth(academy: Academy, month: string): Prom
   const to = `${addDays(nextMonthStart(month), 1)}T00:00:00Z`;
   const { data, error } = await supabase
     .from('payments')
-    .select('id,amount_egp,method,receipt_no,paid_at,person_id')
+    .select('id,amount_egp,method,receipt_no,paid_at,person_id,list_price_egp,discount_egp')
     .eq('academy', academy)
     .gte('paid_at', from)
     .lt('paid_at', to)
