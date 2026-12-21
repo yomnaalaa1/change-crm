@@ -1,8 +1,9 @@
-import { PhoneCall, Plus } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { AcademySwitch } from '@/components/academy-switch';
+import { LogoMark } from '@/components/logo-mark';
 import { NAV_ITEMS } from '@/components/nav-items';
 import { cn } from '@/lib/cn';
 import type { Academy } from '@/lib/ids';
@@ -35,9 +36,7 @@ export function Sidebar({
       )}
     >
       <div className="flex items-center gap-2.5">
-        <span className="flex size-[38px] rotate-[-8deg] items-center justify-center rounded-[13px] bg-accent text-accent-ink">
-          <PhoneCall aria-hidden size={20} strokeWidth={2} />
-        </span>
+        <LogoMark academy={academy} size={40} />
         <span className="font-display text-[21px] font-extrabold text-ink">Sales CRM</span>
       </div>
 
