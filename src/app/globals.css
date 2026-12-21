@@ -34,6 +34,17 @@
   --purple-soft: #ede9fe;
   --whatsapp: #15803d;
   --whatsapp-soft: #dcfce7;
+
+  --group-memberships: #dbeafe;
+  --group-memberships-ink: #1e3a8a;
+  --group-shared: #ede9fe;
+  --group-shared-ink: #5b21b6;
+  --group-private: #fef3c7;
+  --group-private-ink: #92400e;
+  --group-sessions: #dcfce7;
+  --group-sessions-ink: #166534;
+  --group-open-gym: #fce7f3;
+  --group-open-gym-ink: #9d174d;
 }
 
 [data-academy='xfit'] {
@@ -50,6 +61,13 @@
   --brand-soft-ink: #f9a8d4;
   --brand-sidebar: #0b0b0f;
   --bar-expected: #be185d;
+
+  --group-sessions: #14532d;
+  --group-sessions-ink: #bbf7d0;
+  --group-open-gym: #831843;
+  --group-open-gym-ink: #fbcfe8;
+  --group-private: #78350f;
+  --group-private-ink: #fde68a;
 }
 
 @theme inline {
@@ -86,6 +104,17 @@
   --color-tag-mixed-ink: #075985;
   --color-tag-juniors: #dcfce7;
   --color-tag-juniors-ink: #166534;
+
+  --color-group-memberships: var(--group-memberships);
+  --color-group-memberships-ink: var(--group-memberships-ink);
+  --color-group-shared: var(--group-shared);
+  --color-group-shared-ink: var(--group-shared-ink);
+  --color-group-private: var(--group-private);
+  --color-group-private-ink: var(--group-private-ink);
+  --color-group-sessions: var(--group-sessions);
+  --color-group-sessions-ink: var(--group-sessions-ink);
+  --color-group-open-gym: var(--group-open-gym);
+  --color-group-open-gym-ink: var(--group-open-gym-ink);
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
 
