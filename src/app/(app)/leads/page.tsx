@@ -1,6 +1,7 @@
 import { Plus } from 'lucide-react';
 import Link from 'next/link';
 
+import { buttonClassName } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { FilterBar } from '@/features/leads/filter-bar';
@@ -96,10 +97,15 @@ export default async function LeadsPage({ searchParams }: LeadsPageProps) {
             Leads
           </h1>
         </div>
-        <Link href="/leads/new" className={ADD_LEAD_CLASS}>
-          <Plus aria-hidden size={19} strokeWidth={2.4} />
-          Add lead
-        </Link>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link href="/leads/import" className={buttonClassName('ghost', 'rounded-full')}>
+            Import
+          </Link>
+          <Link href="/leads/new" className={ADD_LEAD_CLASS}>
+            <Plus aria-hidden size={19} strokeWidth={2.4} />
+            Add lead
+          </Link>
+        </div>
       </header>
 
       <FilterBar

@@ -1,4 +1,9 @@
-import { LEAD_SOURCES, PROGRAMS, type LeadSource, type Program } from '@/features/leads/schema';
+import {
+  STORED_LEAD_SOURCES,
+  PROGRAMS,
+  type StoredLeadSource,
+  type Program,
+} from '@/features/leads/schema';
 import { addDays } from '@/lib/dates';
 import { LEAD_STATUSES, isClosedStatus, type LeadStatus } from '@/lib/lead-statuses';
 
@@ -21,7 +26,7 @@ export interface LeadFilters {
   q: string;
   view: LeadView;
   program: Program | null;
-  source: LeadSource | null;
+  source: StoredLeadSource | null;
   followUp: FollowUpFilter;
   sort: LeadSort;
   page: number;
@@ -63,7 +68,7 @@ export function parseLeadFilters(params: LeadParams): LeadFilters {
     q: first(params.q).trim().slice(0, 80),
     view: pick(LEAD_VIEWS, first(params.view)) ?? 'auto',
     program: pick(PROGRAMS, first(params.program)),
-    source: pick(LEAD_SOURCES, first(params.source)),
+    source: pick(STORED_LEAD_SOURCES, first(params.source)),
     followUp: pick(FOLLOW_UPS, first(params.followUp)) ?? 'any',
     sort: pick(LEAD_SORTS, first(params.sort)) ?? 'newest',
     page: Math.min(Math.max(Math.trunc(Number(first(params.page))) || 1, 1), 10_000),
@@ -113,7 +118,7 @@ interface Narrowable {
   name: string;
   phone: string | null;
   program: Program | null;
-  source: LeadSource;
+  source: StoredLeadSource;
   next_follow_up: string | null;
 }
 
