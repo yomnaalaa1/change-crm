@@ -27,6 +27,7 @@
     ]
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@radix-ui/react-alert-dialog": "1.2.6",
     "@radix-ui/react-popover": "1.4.1",
     "@supabase/ssr": "0.12.7",
@@ -60,6 +61,7 @@
     "tailwindcss": "4.3.3",
     "typescript": "^5.9.3",
     "typescript-eslint": "8.76.0",
-    "vitest": "5.1.2"
+    "vitest": "5.1.2",
+    "wrangler": "^4.176.1"
   }
 }
