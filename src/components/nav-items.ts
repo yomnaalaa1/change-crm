@@ -1,4 +1,4 @@
-import { CalendarDays, PhoneCall, RefreshCw, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { PhoneCall, RefreshCw, Sun, Users, Wallet, type LucideIcon } from 'lucide-react';
 
 export interface NavItem {
   href: string;
@@ -8,7 +8,7 @@ export interface NavItem {
 
 /** The same 5 items on the phone bottom bar and the laptop sidebar. */
 export const NAV_ITEMS: readonly NavItem[] = [
-  { href: '/', label: 'Today', icon: CalendarDays },
+  { href: '/', label: 'Today', icon: Sun },
   { href: '/leads', label: 'Leads', icon: PhoneCall },
   { href: '/members', label: 'Members', icon: Users },
   { href: '/renewals', label: 'Renewals', icon: RefreshCw },

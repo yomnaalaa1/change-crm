@@ -1,26 +1,66 @@
 @import 'tailwindcss';
 
 /*
-  Colour tokens from DESIGN.md.
-  Components use the Tailwind names (bg-app, bg-surface, text-brand, ...), never raw hex values.
+  Colour tokens for the direction B ("Four lanes") theme.
+  Components use the Tailwind names (bg-app, bg-surface, bg-hero, ...), never raw hex values.
   The theme is chosen by data-academy="change" | "xfit" on the <html> element.
 */
 
 :root,
 [data-academy='change'] {
-  --app: #f3f5f9;
+  --app: #e9eefb;
   --surface: #ffffff;
-  --line: #e2e8f0;
-  --divider: #eef2f7;
-  --ink: #0f172a;
-  --ink-muted: #475569;
+  --line: #d3dcf3;
+  --divider: #e9eefb;
+  --ink: #0b1b4d;
+  --ink-muted: #445080;
 
-  --brand: #1e3a8a;
+  --brand: #14307a;
   --brand-ink: #ffffff;
-  --brand-soft: #dbeafe;
-  --brand-soft-ink: #1e3a8a;
-  --brand-sidebar: #0f1f4d;
+  --brand-soft: #dbe5ff;
+  --brand-soft-ink: #14307a;
+  --brand-sidebar: #ffffff;
   --bar-expected: #93c5fd;
+
+  /* Hero band */
+  --hero: #14307a;
+  --hero-ink: #ffffff;
+  --hero-muted: #c9d6ff;
+  --hero-decor: #2a4bb0;
+  --hero-track: rgba(255, 255, 255, 0.18);
+  --hero-solid: #ffd23f;
+
+  /* Accent (Add member, active highlights) */
+  --accent: #ffd23f;
+  --accent-ink: #0b1b4d;
+
+  /* Soft row inside lane cards and the academy switch track */
+  --row: #e9eefb;
+  --switch-track: #dbe5ff;
+
+  /* Note button on the phone list */
+  --note: #dbe5ff;
+  --note-ink: #0b1b4d;
+
+  /* Lane icon tiles */
+  --lane-call: #dbe5ff;
+  --lane-call-ink: #14307a;
+  --lane-new: #e8defc;
+  --lane-new-ink: #4b2aa8;
+  --lane-ending: #ffe7b8;
+  --lane-ending-ink: #7a4a00;
+  --lane-ending-pill: #ffe7b8;
+  --lane-ending-pill-ink: #7a4a00;
+  --lane-recover: #ffd9e2;
+  --lane-recover-ink: #9d1c42;
+
+  /* Avatar circles */
+  --avatar-ink: #0b1b4d;
+  --avatar-1: #4f6ef7;
+  --avatar-2: #8b5cf6;
+  --avatar-3: #f59e0b;
+  --avatar-4: #ec4899;
+  --avatar-5: #10b981;
 
   --success: #15803d;
   --success-soft: #dcfce7;
@@ -35,39 +75,93 @@
   --whatsapp: #15803d;
   --whatsapp-soft: #dcfce7;
 
-  --group-memberships: #dbeafe;
-  --group-memberships-ink: #1e3a8a;
+  --group-memberships: #dbe5ff;
+  --group-memberships-ink: #14307a;
   --group-shared: #ede9fe;
   --group-shared-ink: #5b21b6;
-  --group-private: #fef3c7;
-  --group-private-ink: #92400e;
+  --group-private: #ffe7b8;
+  --group-private-ink: #7a4a00;
   --group-sessions: #dcfce7;
   --group-sessions-ink: #166534;
-  --group-open-gym: #fce7f3;
-  --group-open-gym-ink: #9d174d;
+  --group-open-gym: #ffd9e2;
+  --group-open-gym-ink: #9d1c42;
 }
 
 [data-academy='xfit'] {
-  --app: #0b0b0f;
-  --surface: #17171c;
-  --line: #26262e;
-  --divider: #26262e;
-  --ink: #f4f4f5;
-  --ink-muted: #a1a1aa;
+  --app: #0a0a0d;
+  --surface: #16161c;
+  --line: #2c2c38;
+  --divider: #24242e;
+  --ink: #ffffff;
+  --ink-muted: #b9b9c8;
 
-  --brand: #ec4899;
-  --brand-ink: #0b0b0f;
+  --brand: #ff2d87;
+  --brand-ink: #0a0a0d;
   --brand-soft: #3f1d2e;
-  --brand-soft-ink: #f9a8d4;
-  --brand-sidebar: #0b0b0f;
+  --brand-soft-ink: #ff7ab3;
+  --brand-sidebar: #16161c;
   --bar-expected: #be185d;
 
+  /* Hero band */
+  --hero: #ff2d87;
+  --hero-ink: #0a0a0d;
+  --hero-muted: #3a0a1e;
+  --hero-decor: #ff5fa2;
+  --hero-track: rgba(10, 10, 13, 0.18);
+  --hero-solid: #0a0a0d;
+
+  /* Accent (Add member, active highlights) */
+  --accent: #ff2d87;
+  --accent-ink: #0a0a0d;
+
+  /* Soft row inside lane cards and the academy switch track */
+  --row: #24242e;
+  --switch-track: #24242e;
+
+  /* Note button on the phone list */
+  --note: #24242e;
+  --note-ink: #ffffff;
+
+  /* Lane icon tiles */
+  --lane-call: #3a1026;
+  --lane-call-ink: #ff7ab3;
+  --lane-new: #261f45;
+  --lane-new-ink: #c7b3ff;
+  --lane-ending: #3b2b0d;
+  --lane-ending-ink: #ffc975;
+  --lane-ending-pill: #3b2b0d;
+  --lane-ending-pill-ink: #ffc975;
+  --lane-recover: #0f3a2f;
+  --lane-recover-ink: #7ff0cb;
+
+  /* Avatar circles */
+  --avatar-ink: #0b1b4d;
+  --avatar-1: #ff7ab3;
+  --avatar-2: #c7b3ff;
+  --avatar-3: #ffc975;
+  --avatar-4: #ff7ab3;
+  --avatar-5: #c7b3ff;
+
+  --group-memberships: #3f1d2e;
   --group-sessions: #14532d;
   --group-sessions-ink: #bbf7d0;
   --group-open-gym: #831843;
   --group-open-gym-ink: #fbcfe8;
-  --group-private: #78350f;
-  --group-private-ink: #fde68a;
+  --group-private: #3b2b0d;
+  --group-private-ink: #ffc975;
+}
+
+:root {
+  --bar-stripes: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.67) 0 6px,
+    rgba(255, 255, 255, 0.33) 6px 12px
+  );
+  --theme-shadow: 0 10px 26px rgba(20, 48, 122, 0.12);
+}
+
+[data-academy='xfit'] {
+  --theme-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
 }
 
 @theme inline {
@@ -84,6 +178,39 @@
   --color-brand-soft-ink: var(--brand-soft-ink);
   --color-brand-sidebar: var(--brand-sidebar);
   --color-bar-expected: var(--bar-expected);
+
+  --color-hero: var(--hero);
+  --color-hero-ink: var(--hero-ink);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-decor: var(--hero-decor);
+  --color-hero-track: var(--hero-track);
+  --color-hero-solid: var(--hero-solid);
+
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+
+  --color-row: var(--row);
+  --color-switch-track: var(--switch-track);
+  --color-note: var(--note);
+  --color-note-ink: var(--note-ink);
+
+  --color-lane-call: var(--lane-call);
+  --color-lane-call-ink: var(--lane-call-ink);
+  --color-lane-new: var(--lane-new);
+  --color-lane-new-ink: var(--lane-new-ink);
+  --color-lane-ending: var(--lane-ending);
+  --color-lane-ending-ink: var(--lane-ending-ink);
+  --color-lane-ending-pill: var(--lane-ending-pill);
+  --color-lane-ending-pill-ink: var(--lane-ending-pill-ink);
+  --color-lane-recover: var(--lane-recover);
+  --color-lane-recover-ink: var(--lane-recover-ink);
+
+  --color-avatar-ink: var(--avatar-ink);
+  --color-avatar-1: var(--avatar-1);
+  --color-avatar-2: var(--avatar-2);
+  --color-avatar-3: var(--avatar-3);
+  --color-avatar-4: var(--avatar-4);
+  --color-avatar-5: var(--avatar-5);
 
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -116,20 +243,26 @@
   --color-group-open-gym: var(--group-open-gym);
   --color-group-open-gym-ink: var(--group-open-gym-ink);
 
-  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
+  --font-display: var(--font-outfit), system-ui, sans-serif;
 
   --radius-card: 16px;
   --radius-chip: 20px;
   --radius-tag: 6px;
   --radius-button: 12px;
 
-  --shadow-card: 0 1px 2px rgba(17, 24, 39, 0.06);
+  --shadow-card: var(--theme-shadow);
 }
 
 body {
   background: var(--app);
   color: var(--ink);
   font-family: var(--font-sans);
+}
+
+/* The striped part of the hero progress bar (money still expected). */
+.bar-stripes {
+  background: var(--bar-stripes);
 }
 
 @media (prefers-reduced-motion: reduce) {

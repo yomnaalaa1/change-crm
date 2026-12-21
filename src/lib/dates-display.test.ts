@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { addDays, formatDateLong } from './dates';
+import { addDays, formatDateHeading, formatDateLong, formatMonthName } from './dates';
 
 describe('formatDateLong', () => {
   it('writes the month as a short name', () => {
@@ -10,6 +10,22 @@ describe('formatDateLong', () => {
 
   it('rejects a bad date', () => {
     expect(() => formatDateLong('2026-02-30')).toThrow(RangeError);
+  });
+});
+
+describe('formatDateHeading', () => {
+  it('writes the weekday, day and full month', () => {
+    expect(formatDateHeading('2026-12-21')).toBe('Monday 21 December');
+  });
+
+  it('rejects a bad date', () => {
+    expect(() => formatDateHeading('2026-02-30')).toThrow(RangeError);
+  });
+});
+
+describe('formatMonthName', () => {
+  it('writes the full month name', () => {
+    expect(formatMonthName('2026-12-21')).toBe('December');
   });
 });
 

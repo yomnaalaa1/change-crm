@@ -161,3 +161,53 @@ export function formatDateLong(value: string): string {
   const { year, month, day } = parseDate(value);
   return `${day} ${MONTH_NAMES[month - 1] ?? ''} ${year}`;
 }
+
+const WEEKDAY_NAMES = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+
+const MONTH_FULL_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
+
+/** `2026-12-21` -> `Monday 21 December`, for the page header. */
+export function formatDateHeading(value: string): string {
+  const { year, month, day } = parseDate(value);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return `${WEEKDAY_NAMES[weekday] ?? ''} ${day} ${MONTH_FULL_NAMES[month - 1] ?? ''}`;
+}
+
+/** `2026-12-21` -> `December`. */
+export function formatMonthName(value: string): string {
+  const { month } = parseDate(value);
+  return MONTH_FULL_NAMES[month - 1] ?? '';
+}
+
+/** Hour of the day (0-23) in Cairo. */
+export function cairoHour(moment: Date = new Date()): number {
+  const hour = new Intl.DateTimeFormat('en-US', {
+    timeZone: CAIRO_TIME_ZONE,
+    hour: '2-digit',
+    hourCycle: 'h23',
+  })
+    .formatToParts(moment)
+    .find((part) => part.type === 'hour')?.value;
+  return Number(hour ?? 0);
+}
