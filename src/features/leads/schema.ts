@@ -7,6 +7,10 @@ import { CALL_RESULTS, LEAD_STATUSES, needsFollowUp } from '@/lib/lead-statuses'
 export const LEAD_SOURCES = ['Meta ad', 'Walk-in', 'Referral', 'Guest/Tour', 'Manual'] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
 
+/** Sources Yomna can pick by hand, plus the two the system sets itself (import and WhatsApp). */
+export const STORED_LEAD_SOURCES = [...LEAD_SOURCES, 'WhatsApp auto', 'Import'] as const;
+export type StoredLeadSource = (typeof STORED_LEAD_SOURCES)[number];
+
 export const PROGRAMS = ['Ladies', 'Juniors', 'Mixed'] as const;
 export type Program = (typeof PROGRAMS)[number];
 
@@ -71,7 +75,7 @@ export const leadOverviewSchema = z.object({
   id: z.uuid(),
   name: z.string(),
   status: z.enum(LEAD_STATUSES),
-  source: z.enum(LEAD_SOURCES),
+  source: z.enum(STORED_LEAD_SOURCES),
   program: z.enum(PROGRAMS).nullable(),
   expected_egp: z.number().int(),
   next_follow_up: z.string().nullable(),

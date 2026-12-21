@@ -9,7 +9,7 @@ import {
   type LeadFilters,
   type LeadSort,
 } from '@/features/leads/filters';
-import { LEAD_SOURCES, PROGRAMS } from '@/features/leads/schema';
+import { STORED_LEAD_SOURCES, PROGRAMS } from '@/features/leads/schema';
 import type { Academy } from '@/lib/ids';
 
 const FOLLOW_UP_LABELS: Record<FollowUpFilter, string> = {
@@ -59,7 +59,7 @@ export function FilterBar({
   trailing?: ReactNode;
 }) {
   // "Guest/Tour" only exists at X Fit (same rule as the Add lead form).
-  const sources = LEAD_SOURCES.filter((item) => academy === 'xfit' || item !== 'Guest/Tour');
+  const sources = STORED_LEAD_SOURCES.filter((item) => academy === 'xfit' || item !== 'Guest/Tour');
   const active = hasActiveFilters(filters);
 
   return (
