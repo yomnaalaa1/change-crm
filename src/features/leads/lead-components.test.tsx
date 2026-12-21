@@ -7,6 +7,7 @@ import type { LeadFilters } from '@/features/leads/filters';
 import { LeadBoard } from '@/features/leads/lead-board';
 import { LeadCard } from '@/features/leads/lead-card';
 import { LeadList } from '@/features/leads/lead-list';
+import { Pagination } from '@/features/leads/pagination';
 import type { LeadOverview } from '@/features/leads/schema';
 import { StatusChips } from '@/features/leads/status-chips';
 import { ViewToggle } from '@/features/leads/view-toggle';
@@ -36,18 +37,39 @@ const lead: LeadOverview = {
 };
 
 describe('LeadCard', () => {
-  it('links to the lead and shows the key facts', () => {
-    render(<LeadCard lead={lead} />);
-    expect(screen.getByRole('link')).toHaveAttribute('href', `/leads/${lead.id}`);
+  it('links to the lead, shows the key facts and has a call button', () => {
+    render(<LeadCard lead={lead} today="2026-12-20" />);
+    expect(screen.getByRole('link', { name: 'Open Sara Ahmed' })).toHaveAttribute(
+      'href',
+      `/leads/${lead.id}`,
+    );
+    expect(screen.getByRole('link', { name: 'Call Sara Ahmed' })).toHaveAttribute(
+      'href',
+      'tel:+201015336450',
+    );
     expect(screen.getByText('Sara Ahmed')).toBeInTheDocument();
     expect(screen.getByText('201015336450')).toBeInTheDocument();
     expect(screen.getByText('Ladies')).toBeInTheDocument();
-    expect(screen.getByText(/22 Dec 2026/)).toBeInTheDocument();
+    expect(screen.getByText('4,500 EGP')).toBeInTheDocument();
+    expect(screen.getByText('Tue 22 Dec')).toBeInTheDocument();
   });
 
-  it('says so when the phone is not valid', () => {
+  it('says so when the phone is not valid and falls back to the lead page', () => {
     render(<LeadCard lead={{ ...lead, phone: null, phone_valid: false }} />);
     expect(screen.getByText('No valid phone yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Call Sara Ahmed' })).toHaveAttribute(
+      'href',
+      `/leads/${lead.id}`,
+    );
+  });
+
+  it('highlights a call due today or overdue', () => {
+    const { rerender } = render(<LeadCard lead={lead} today="2026-12-22" />);
+    expect(screen.getByText('Call today')).toBeInTheDocument();
+    rerender(<LeadCard lead={lead} today="2026-12-23" />);
+    expect(screen.getByText('Call overdue')).toBeInTheDocument();
+    rerender(<LeadCard lead={{ ...lead, next_follow_up: null }} today="2026-12-22" />);
+    expect(screen.getByText('No call yet')).toBeInTheDocument();
   });
 });
 
@@ -59,6 +81,7 @@ const filters: LeadFilters = {
   source: null,
   followUp: 'any',
   sort: 'newest',
+  page: 1,
 };
 
 describe('StatusChips', () => {
@@ -96,14 +119,45 @@ describe('LeadBoard columns', () => {
 });
 
 describe('LeadList', () => {
-  it('shows one linked row per lead with the key facts', () => {
-    render(<LeadList leads={[lead]} />);
-    const row = screen.getByRole('link', { name: /Sara Ahmed/ });
-    expect(row).toHaveAttribute('href', `/leads/${lead.id}`);
-    expect(row).toHaveTextContent('201015336450');
-    expect(row).toHaveTextContent('New');
-    expect(row).toHaveTextContent('Meta ad');
-    expect(row).toHaveTextContent('4,500 EGP');
+  it('shows one linked card per lead with the key facts', () => {
+    render(<LeadList leads={[lead]} today="2026-12-20" />);
+    const open = screen.getByRole('link', { name: 'Open Sara Ahmed' });
+    expect(open).toHaveAttribute('href', `/leads/${lead.id}`);
+    expect(screen.getByText('201015336450')).toBeInTheDocument();
+    expect(screen.getByText('New')).toBeInTheDocument();
+    expect(screen.getByText('Meta ad')).toBeInTheDocument();
+    expect(screen.getByText('4,500 EGP')).toBeInTheDocument();
+  });
+});
+
+describe('Pagination', () => {
+  it('links previous and next and keeps every filter in the address', () => {
+    render(
+      <Pagination
+        filters={{ ...filters, q: 'sara', view: 'list', page: 2 }}
+        page={2}
+        pageCount={3}
+      />,
+    );
+    const nav = screen.getByRole('navigation', { name: 'Pages' });
+    expect(within(nav).getByText('Page 2 of 3')).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Previous' })).toHaveAttribute(
+      'href',
+      '/leads?q=sara&view=list',
+    );
+    expect(within(nav).getByRole('link', { name: 'Next' })).toHaveAttribute(
+      'href',
+      '/leads?q=sara&view=list&page=3',
+    );
+  });
+
+  it('shows the first page with Previous disabled and nothing when there is one page', () => {
+    const { rerender } = render(<Pagination filters={filters} page={1} pageCount={2} />);
+    expect(screen.queryByRole('link', { name: 'Previous' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '/leads?page=2');
+
+    rerender(<Pagination filters={filters} page={1} pageCount={1} />);
+    expect(screen.queryByRole('navigation', { name: 'Pages' })).not.toBeInTheDocument();
   });
 });
 

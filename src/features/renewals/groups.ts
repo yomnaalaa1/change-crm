@@ -39,3 +39,38 @@ export function groupRenewals<T extends RenewalMember>(
   groups.recover.sort((a, b) => days(b) - days(a));
   return groups;
 }
+
+/** The Recover tab can hold hundreds of old members, so it shows the most recent ones only. */
+export const RECOVER_LIMIT = 50;
+
+/** Days left at which a renewal counts as "this week". */
+export const THIS_WEEK_DAYS = 7;
+
+export interface RenewalSplit<T> {
+  thisWeek: T[];
+  later: T[];
+}
+
+/** Splits the "ending soon" list (already sorted soonest first) into this week and later. */
+export function splitEndingSoon<T extends RenewalMember>(
+  members: readonly T[],
+  today: string,
+): RenewalSplit<T> {
+  const split: RenewalSplit<T> = { thisWeek: [], later: [] };
+  for (const member of members) {
+    const left = daysBetween(today, member.end_date ?? today);
+    (left <= THIS_WEEK_DAYS ? split.thisWeek : split.later).push(member);
+  }
+  return split;
+}
+
+/** Money expected if these members renew: the package price of each (0 when unknown). */
+export function expectedEgp(
+  members: readonly { package_name: string | null }[],
+  priceByName: ReadonlyMap<string, number>,
+): number {
+  return members.reduce(
+    (sum, member) => sum + (priceByName.get(member.package_name ?? '') ?? 0),
+    0,
+  );
+}

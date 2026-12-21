@@ -1,240 +1,215 @@
 'use client';
 
+import { Plus } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useEffect, useId, useState } from 'react';
 
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
+import { EmptyState } from '@/components/ui/empty-state';
+import { StatTile } from '@/components/ui/stat-tile';
+import { Toast } from '@/components/ui/toast';
 import {
-  createPackageAction,
-  deletePackageAction,
-  setPackageSoldAction,
-  updatePackageAction,
-} from '@/features/packages/actions';
-import { PackageForm, type PackageFormValues } from '@/features/packages/package-form';
+  filterPackages,
+  groupPackages,
+  packageStats,
+  type PackageStatusFilter,
+} from '@/features/packages/display';
+import { PackageCard } from '@/features/packages/package-card';
+import { PackageEditor } from '@/features/packages/package-editor';
+import { GROUP_STYLE } from '@/features/packages/package-group-style';
+import type { ManagedPackage, PackageEditorResult } from '@/features/packages/types';
+import { cn } from '@/lib/cn';
+import type { Academy } from '@/lib/ids';
 import { formatEGP } from '@/lib/money';
 
-export interface ManagedPackage extends PackageFormValues {
-  id: string;
-  sold: boolean;
-  /** What the package costs in total (price x people when priced per person). */
-  totalEgp: number;
+interface PackageManagerProps {
+  academy: Academy;
+  packages: readonly ManagedPackage[];
 }
 
-function PackageRow({ item }: { item: ManagedPackage }) {
+type EditorTarget = { mode: 'add' } | { mode: 'edit'; id: string };
+
+const FILTERS: readonly { value: PackageStatusFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'on-sale', label: 'On sale' },
+  { value: 'hidden', label: 'Hidden' },
+];
+
+/** The package price list: stats, filters, grouped cards, and the add/edit screen. */
+export function PackageManager({ academy, packages }: PackageManagerProps) {
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [inUse, setInUse] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const headingBase = useId();
+  const [filter, setFilter] = useState<PackageStatusFilter>('all');
+  const [editor, setEditor] = useState<EditorTarget | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
 
-  function setSold(sold: boolean) {
-    setError(null);
-    startTransition(async () => {
-      const result = await setPackageSoldAction({ id: item.id, sold });
-      if (!result.ok) setError(result.message);
-      else router.refresh();
-    });
+  useEffect(() => {
+    if (toast === null) return;
+    const timer = window.setTimeout(() => {
+      setToast(null);
+    }, 2500);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [toast]);
+
+  const stats = packageStats(packages);
+  const filtered = filterPackages(packages, filter);
+  const groups = groupPackages(academy, filtered);
+  const editing =
+    editor?.mode === 'edit' ? packages.find((item) => item.id === editor.id) : undefined;
+  const editorOpen = editor?.mode === 'add' || (editor?.mode === 'edit' && editing !== undefined);
+
+  function openAdd() {
+    setEditor({ mode: 'add' });
   }
 
-  if (editing) {
-    return (
-      <li className="py-3">
-        <PackageForm
-          initial={item}
-          submitLabel="Save changes"
-          onSubmit={(values) => updatePackageAction({ id: item.id, ...values })}
-          onDone={() => {
-            setEditing(false);
-            router.refresh();
-          }}
-          onCancel={() => {
-            setEditing(false);
-          }}
-        />
-      </li>
-    );
+  function handleEditorClose(result: PackageEditorResult) {
+    setEditor(null);
+    if (result.type === 'saved') {
+      setToast('Saved');
+      router.refresh();
+    } else if (result.type === 'deleted') {
+      setToast('Package deleted');
+      router.refresh();
+    } else if (result.type === 'hidden') {
+      setToast('Package hidden');
+      router.refresh();
+    }
   }
+
+  const filterCounts: Record<PackageStatusFilter, number> = {
+    all: packages.length,
+    'on-sale': stats.onSale,
+    hidden: stats.hidden,
+  };
 
   return (
-    <li className="py-3">
-      <div className="flex items-start justify-between gap-2">
-        <div>
-          <p className={item.sold ? 'font-bold text-ink' : 'font-bold text-ink-muted'}>
-            {item.name}
-            {!item.sold && <span className="ml-2 text-xs font-semibold">Hidden</span>}
-          </p>
-          <p className="text-sm font-medium text-ink-muted tabular-nums">
-            {formatEGP(item.totalEgp)} EGP
-            {item.perPerson && item.peopleCount > 1 && (
-              <>
-                {' '}
-                ({formatEGP(item.priceEgp)} × {item.peopleCount} people)
-              </>
-            )}
-            {item.duration !== '' ? ` · ${item.duration}` : ' · no expiry'}
-          </p>
+    <div className="space-y-4 pb-16 lg:pb-0">
+      <Card className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="hidden lg:block">
+            <p className="text-base font-extrabold text-ink">Price list at a glance</p>
+            <p className="text-xs font-medium text-ink-muted">
+              Turn a package off sale to keep it out of suggestions without deleting it.
+            </p>
+          </div>
+          <Button
+            onClick={openAdd}
+            className="fixed inset-x-4 bottom-20 z-20 shadow-card lg:static lg:inset-auto lg:shadow-none"
+          >
+            <Plus aria-hidden size={18} strokeWidth={2} />
+            Add a package
+          </Button>
         </div>
-      </div>
-      <div className="mt-2 flex flex-wrap gap-2">
-        <Button
-          variant="ghost"
-          aria-label={`Edit ${item.name}`}
-          onClick={() => {
-            setEditing(true);
-          }}
-        >
-          Edit
-        </Button>
-        <Button
-          variant="ghost"
-          disabled={pending}
-          aria-label={`${item.sold ? 'Hide' : 'Show'} ${item.name}`}
-          onClick={() => {
-            setSold(!item.sold);
-          }}
-        >
-          {item.sold ? 'Hide' : 'Show'}
-        </Button>
-        <AlertDialog
-          onOpenChange={(open) => {
-            if (!open) {
-              setError(null);
-              setInUse(false);
-            }
-          }}
-        >
-          <AlertDialogTrigger asChild>
-            <Button variant="danger" aria-label={`Delete ${item.name}`}>
-              Delete
-            </Button>
-          </AlertDialogTrigger>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Delete {item.name}?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This removes the package for good. If members or leads already use it, it cannot be
-                deleted. Hide it instead.
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            {error !== null && (
-              <p role="alert" className="text-sm font-semibold text-danger">
-                {error}
-              </p>
-            )}
-            <AlertDialogFooter>
-              <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
-              {inUse && item.sold ? (
-                <AlertDialogAction
-                  variant="primary"
-                  onClick={() => {
-                    setSold(false);
-                  }}
-                >
-                  Hide it instead
-                </AlertDialogAction>
-              ) : (
-                <AlertDialogAction
-                  disabled={pending}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    setError(null);
-                    startTransition(async () => {
-                      const result = await deletePackageAction({ id: item.id });
-                      if (result.ok) {
-                        router.refresh();
-                        return;
-                      }
-                      setError(result.message);
-                      setInUse(result.inUse === true);
-                    });
-                  }}
-                >
-                  {pending ? 'Working…' : 'Delete'}
-                </AlertDialogAction>
-              )}
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-      </div>
-      {error !== null && !editing && (
-        <p role="alert" className="mt-1 text-sm font-semibold text-danger">
-          {error}
-        </p>
-      )}
-    </li>
-  );
-}
 
-/** Add, edit, hide and delete the packages of one academy. */
-export function PackageManager({ packages }: { packages: readonly ManagedPackage[] }) {
-  const router = useRouter();
-  const [adding, setAdding] = useState(false);
-  const onSale = packages.filter((item) => item.sold);
-  const hidden = packages.filter((item) => !item.sold);
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          <StatTile value={stats.onSale} label="On sale" tone="success" />
+          <StatTile value={stats.hidden} label="Hidden" />
+          <div className="col-span-2 sm:col-span-1">
+            <StatTile
+              value={stats.averageOnSaleEgp === null ? '—' : formatEGP(stats.averageOnSaleEgp)}
+              label="Average on-sale price (EGP)"
+            />
+          </div>
+        </div>
 
-  return (
-    <div className="space-y-4">
-      {adding ? (
-        <Card>
-          <h2 className="mb-2 text-base font-extrabold text-ink">New package</h2>
-          <PackageForm
-            submitLabel="Add package"
-            onSubmit={createPackageAction}
-            onDone={() => {
-              setAdding(false);
-              router.refresh();
-            }}
-            onCancel={() => {
-              setAdding(false);
-            }}
-          />
-        </Card>
-      ) : (
-        <Button
-          onClick={() => {
-            setAdding(true);
-          }}
-          className="w-full"
-        >
-          Add a package
-        </Button>
-      )}
-
-      <Card>
-        <h2 className="text-base font-extrabold text-ink">On sale</h2>
-        {onSale.length === 0 ? (
-          <p className="mt-2 text-sm font-medium text-ink-muted">No packages on sale.</p>
-        ) : (
-          <ul className="divide-y divide-line">
-            {onSale.map((item) => (
-              <PackageRow key={item.id} item={item} />
-            ))}
-          </ul>
-        )}
+        <div role="group" aria-label="Show packages" className="flex flex-wrap gap-2">
+          {FILTERS.map((item) => (
+            <Chip
+              key={item.value}
+              selected={filter === item.value}
+              count={filterCounts[item.value]}
+              onClick={() => {
+                setFilter(item.value);
+              }}
+            >
+              {item.label}
+            </Chip>
+          ))}
+        </div>
       </Card>
 
-      {hidden.length > 0 && (
-        <Card>
-          <h2 className="text-base font-extrabold text-ink">Hidden (not offered any more)</h2>
-          <ul className="divide-y divide-line">
-            {hidden.map((item) => (
-              <PackageRow key={item.id} item={item} />
-            ))}
-          </ul>
-        </Card>
+      {packages.length === 0 ? (
+        <EmptyState
+          title="No packages yet"
+          hint="Add a package so it can be suggested to leads and members."
+        />
+      ) : groups.length === 0 ? (
+        <EmptyState
+          title={filter === 'hidden' ? 'No hidden packages' : 'No packages on sale'}
+          hint={
+            filter === 'hidden'
+              ? 'Packages you hide from sale will appear here.'
+              : 'Turn a package on sale to offer it again.'
+          }
+          action={
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setFilter('all');
+              }}
+            >
+              Show all packages
+            </Button>
+          }
+        />
+      ) : (
+        <div className="space-y-5">
+          {groups.map((group) => {
+            const headingId = `${headingBase}-${group.key}`;
+            const style = GROUP_STYLE[group.key];
+            const GroupIcon = style.icon;
+            return (
+              <section key={group.key} aria-labelledby={headingId} className="space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className={cn(
+                      'flex size-8 items-center justify-center rounded-button',
+                      style.tile,
+                    )}
+                  >
+                    <GroupIcon size={18} strokeWidth={2} />
+                  </span>
+                  <h2 id={headingId} className="text-base font-extrabold text-ink">
+                    {group.label}
+                  </h2>
+                  <span className="text-xs font-semibold text-ink-muted tabular-nums">
+                    {group.items.length}
+                  </span>
+                </div>
+                <ul className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+                  {group.items.map((item) => (
+                    <PackageCard
+                      key={item.id}
+                      academy={academy}
+                      item={item}
+                      onEdit={() => {
+                        setEditor({ mode: 'edit', id: item.id });
+                      }}
+                    />
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+        </div>
       )}
+
+      {editorOpen && editor !== null && (
+        <PackageEditor
+          key={editor.mode === 'edit' ? editor.id : 'new'}
+          academy={academy}
+          mode={editor.mode}
+          initial={editor.mode === 'edit' ? editing : undefined}
+          onClose={handleEditorClose}
+        />
+      )}
+
+      <Toast message={toast} />
     </div>
   );
 }

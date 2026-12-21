@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { groupRenewals, parseRenewalTab, renewalTabOf } from '@/features/renewals/groups';
+import {
+  expectedEgp,
+  groupRenewals,
+  parseRenewalTab,
+  renewalTabOf,
+  splitEndingSoon,
+} from '@/features/renewals/groups';
 
 const today = '2026-12-20';
 
@@ -36,5 +42,29 @@ describe('renewals', () => {
     expect(parseRenewalTab(['expired'])).toBe('expired');
     expect(parseRenewalTab('nonsense')).toBe('soon');
     expect(parseRenewalTab(undefined)).toBe('soon');
+  });
+});
+
+describe('splitEndingSoon and expectedEgp', () => {
+  const members = [
+    { id: 'a', end_date: '2026-12-22', package_name: '1 month' },
+    { id: 'b', end_date: '2026-12-27', package_name: '3 months' },
+    { id: 'c', end_date: '2027-01-05', package_name: '1 month' },
+    { id: 'd', end_date: '2027-01-10', package_name: 'Old package' },
+  ];
+
+  it('puts 7 days or less in this week', () => {
+    const split = splitEndingSoon(members, today);
+    expect(split.thisWeek.map((m) => m.id)).toEqual(['a', 'b']);
+    expect(split.later.map((m) => m.id)).toEqual(['c', 'd']);
+  });
+
+  it('adds package prices and counts an unknown package as 0', () => {
+    const prices = new Map([
+      ['1 month', 1500],
+      ['3 months', 4000],
+    ]);
+    expect(expectedEgp(members, prices)).toBe(7000);
+    expect(expectedEgp([], prices)).toBe(0);
   });
 });

@@ -17,10 +17,10 @@ export function BottomNav({ activeHref, inline = false }: BottomNavProps) {
       aria-label="Main"
       className={cn(
         'border-t border-line bg-surface',
-        !inline && 'fixed inset-x-0 bottom-0 z-10 lg:hidden',
+        !inline && 'fixed inset-x-0 bottom-0 z-10 h-[78px] px-1.5 lg:hidden',
       )}
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid h-full grid-cols-5">
         {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
           const active = href === activeHref;
           return (
@@ -29,11 +29,19 @@ export function BottomNav({ activeHref, inline = false }: BottomNavProps) {
                 href={href}
                 aria-current={active ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs',
-                  active ? 'font-extrabold text-brand' : 'font-semibold text-ink-muted',
+                  'flex h-full min-h-16 flex-col items-center justify-center gap-[3px] text-[11px] font-bold',
+                  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
+                  active ? 'text-ink' : 'text-ink-muted',
                 )}
               >
-                <Icon aria-hidden size={20} strokeWidth={2} />
+                <span
+                  className={cn(
+                    'flex h-8 w-[54px] items-center justify-center rounded-full',
+                    active && 'bg-hero text-hero-ink',
+                  )}
+                >
+                  <Icon aria-hidden size={21} strokeWidth={2} />
+                </span>
                 {label}
               </Link>
             </li>

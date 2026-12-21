@@ -60,9 +60,12 @@ export async function createPackageAction(input: unknown): Promise<PackageAction
       .reduce((max, item) => Math.max(max, item.sort_order), 0);
     const sortOrder = lastOnSale + SORT_STEP;
     const supabase = await createClient();
-    const { error } = await supabase
-      .from('packages')
-      .insert({ academy, ...row(parsed.data), sold: true, sort_order: sortOrder });
+    const { error } = await supabase.from('packages').insert({
+      academy,
+      ...row(parsed.data),
+      sold: parsed.data.sold,
+      sort_order: sortOrder,
+    });
     if (error !== null) {
       return { ok: false, message: error.code === UNIQUE_VIOLATION ? NAME_TAKEN : SAVE_ERROR };
     }
@@ -81,7 +84,7 @@ export async function updatePackageAction(input: unknown): Promise<PackageAction
     const supabase = await createClient();
     const { error } = await supabase
       .from('packages')
-      .update(row(parsed.data))
+      .update({ ...row(parsed.data), sold: parsed.data.sold })
       .eq('id', parsed.data.id)
       .eq('academy', academy);
     if (error !== null) {

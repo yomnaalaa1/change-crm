@@ -11,6 +11,8 @@ export const createMemberSchema = z.object({
   program: z.enum(PROGRAMS).nullable(),
   /** The ID Yomna confirmed. The server checks it is still the suggested one. */
   memberId: z.string().trim().min(1, 'Confirm the ID first.').max(20),
+  /** True when Yomna typed the ID herself instead of confirming the suggestion. */
+  manualId: z.boolean().default(false),
   /** Set when Yomna chose "new family member" for an existing phone. */
   contactId: z.uuid().nullable(),
   packageId: z.uuid().nullable(),

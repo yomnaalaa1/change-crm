@@ -10,9 +10,11 @@ interface SetTargetFormProps {
   month: string;
   current: number | null;
   action: (input: unknown) => Promise<ActionResult>;
+  /** Called after a successful save (the dialog uses it to close). */
+  onSaved?: () => void;
 }
 
-export function SetTargetForm({ month, current, action }: SetTargetFormProps) {
+export function SetTargetForm({ month, current, action, onSaved }: SetTargetFormProps) {
   const router = useRouter();
   const id = useId();
   const [value, setValue] = useState(current === null ? '' : String(current));
@@ -28,6 +30,7 @@ export function SetTargetForm({ month, current, action }: SetTargetFormProps) {
       if (result.ok) {
         setMessage({ text: 'Target saved.', ok: true });
         router.refresh();
+        onSaved?.();
       } else {
         setMessage({ text: result.message, ok: false });
       }

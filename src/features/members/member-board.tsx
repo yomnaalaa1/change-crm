@@ -24,9 +24,9 @@ export function MemberBoard({
           <section
             key={status}
             aria-label={STATUS_LABELS[status]}
-            className="w-72 shrink-0 snap-start space-y-2 lg:w-auto lg:min-w-0"
+            className="w-72 shrink-0 snap-start space-y-2.5 rounded-[24px] bg-column p-3 lg:w-auto lg:min-w-0"
           >
-            <h2 className="flex items-center justify-between text-sm font-bold text-ink">
+            <h2 className="flex items-center justify-between font-display text-[15px] font-extrabold text-ink">
               {STATUS_LABELS[status]}
               <span className="text-xs text-ink-muted tabular-nums">{column.length}</span>
             </h2>

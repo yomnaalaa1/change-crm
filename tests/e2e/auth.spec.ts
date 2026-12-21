@@ -4,7 +4,15 @@ const email = process.env.E2E_EMAIL;
 const password = process.env.E2E_PASSWORD;
 
 test.describe('private pages', () => {
-  for (const path of ['/', '/leads', '/members', '/members/new', '/renewals', '/money']) {
+  for (const path of [
+    '/',
+    '/leads',
+    '/members',
+    '/members/new',
+    '/renewals',
+    '/money',
+    '/money/packages',
+  ]) {
     test(`${path} sends a visitor to the login page`, async ({ page }) => {
       await page.goto(path);
       await expect(page).toHaveURL(/\/login$/);

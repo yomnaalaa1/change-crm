@@ -8,6 +8,7 @@ import {
   matchesFollowUp,
   matchesSearch,
   matchesStatusFilter,
+  paginate,
   parseLeadFilters,
   sortLeads,
   type LeadFilters,
@@ -21,6 +22,7 @@ const DEFAULTS: LeadFilters = {
   source: null,
   followUp: 'any',
   sort: 'newest',
+  page: 1,
 };
 
 describe('parseLeadFilters', () => {
@@ -48,6 +50,15 @@ describe('parseLeadFilters', () => {
 
   it('cuts a very long search', () => {
     expect(parseLeadFilters({ q: 'a'.repeat(200) }).q).toHaveLength(80);
+  });
+
+  it('reads the page, keeps it 1 or more and falls back to 1 for junk', () => {
+    expect(parseLeadFilters({ page: '3' }).page).toBe(3);
+    expect(parseLeadFilters({ page: '0' }).page).toBe(1);
+    expect(parseLeadFilters({ page: '-4' }).page).toBe(1);
+    expect(parseLeadFilters({ page: 'abc' }).page).toBe(1);
+    expect(parseLeadFilters({ page: '2.9' }).page).toBe(2);
+    expect(parseLeadFilters({ page: '999999999' }).page).toBe(10_000);
   });
 });
 
@@ -286,5 +297,44 @@ describe('leadsHref', () => {
     expect(leadsHref(filters, { view: 'auto' })).toBe(
       '/leads?program=Ladies&source=Walk-in&followUp=today&sort=call',
     );
+  });
+
+  it('adds the page only when asked and goes back to page 1 on any other change', () => {
+    const filters: LeadFilters = { ...DEFAULTS, q: 'sara', page: 1 };
+    expect(leadsHref(filters, { page: 2 })).toBe('/leads?q=sara&page=2');
+    expect(leadsHref(filters, { page: 1 })).toBe('/leads?q=sara');
+    expect(leadsHref({ ...filters, page: 2 }, { status: 'New' })).toBe('/leads?status=New&q=sara');
+    expect(leadsHref({ ...filters, page: 2 }, { sort: 'name' })).toBe('/leads?q=sara&sort=name');
+  });
+});
+
+describe('paginate', () => {
+  const list = Array.from({ length: 52 }, (_, index) => index + 1);
+
+  it('cuts the list into 25 per page', () => {
+    expect(paginate(list, 1)).toMatchObject({
+      page: 1,
+      pageCount: 3,
+      from: 1,
+      to: 25,
+      items: list.slice(0, 25),
+    });
+    expect(paginate(list, 2).items).toEqual(list.slice(25, 50));
+    expect(paginate(list, 3)).toMatchObject({ page: 3, from: 51, to: 52, items: [51, 52] });
+  });
+
+  it('clamps a page past the end to the last page and a page below 1 to the first', () => {
+    expect(paginate(list, 99)).toMatchObject({ page: 3, items: [51, 52] });
+    expect(paginate(list, 0).page).toBe(1);
+  });
+
+  it('handles an empty list', () => {
+    expect(paginate([], 1)).toMatchObject({
+      items: [],
+      page: 1,
+      pageCount: 1,
+      from: 0,
+      to: 0,
+    });
   });
 });

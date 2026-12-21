@@ -35,8 +35,11 @@ export const packageFieldsSchema = z.object({
   perPerson: z.boolean(),
 });
 
-export const createPackageSchema = packageFieldsSchema;
-export const updatePackageSchema = packageFieldsSchema.extend({ id: z.uuid() });
+export const createPackageSchema = packageFieldsSchema.extend({ sold: z.boolean() });
+export const updatePackageSchema = packageFieldsSchema.extend({
+  id: z.uuid(),
+  sold: z.boolean(),
+});
 export const setPackageSoldSchema = z.object({ id: z.uuid(), sold: z.boolean() });
 export const deletePackageSchema = z.object({ id: z.uuid() });
 
