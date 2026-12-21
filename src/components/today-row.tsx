@@ -1,80 +1,12 @@
-import { MessageSquare, Phone } from 'lucide-react';
+import { MessageSquare } from 'lucide-react';
 import Link from 'next/link';
 
+import { Avatar } from '@/components/avatar';
+import { CallLink } from '@/components/call-link';
 import type { PreviewRow } from '@/features/today/preview';
 import { cn } from '@/lib/cn';
-import { initials } from '@/lib/initials';
 
-const AVATAR_TONES = [
-  'bg-avatar-1',
-  'bg-avatar-2',
-  'bg-avatar-3',
-  'bg-avatar-4',
-  'bg-avatar-5',
-] as const;
-
-function avatarToneClass(seed: string): string {
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
-  }
-  return AVATAR_TONES[hash % AVATAR_TONES.length] ?? 'bg-avatar-1';
-}
-
-export function Avatar({
-  name,
-  seed,
-  large = false,
-}: {
-  name: string;
-  seed: string;
-  large?: boolean;
-}) {
-  return (
-    <span
-      aria-hidden
-      className={cn(
-        'flex flex-none items-center justify-center rounded-full font-bold text-avatar-ink',
-        large ? 'size-11 text-[14px]' : 'size-9 text-[12px]',
-        avatarToneClass(seed),
-      )}
-    >
-      {initials(name)}
-    </span>
-  );
-}
-
-/** Round call button: dials a valid phone, otherwise opens the person's page. */
-export function CallLink({
-  row,
-  large = false,
-}: {
-  row: Pick<PreviewRow, 'name' | 'phone' | 'phoneValid' | 'href'>;
-  large?: boolean;
-}) {
-  const digits = row.phone?.replace(/\D/g, '') ?? '';
-  const callable = row.phoneValid && digits !== '';
-  const className = cn(
-    'flex flex-none items-center justify-center rounded-full bg-hero text-hero-ink',
-    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand',
-    large ? 'size-[42px]' : 'size-9',
-  );
-  const icon = <Phone aria-hidden size={large ? 19 : 17} strokeWidth={2} />;
-  const label = `Call ${row.name}`;
-
-  if (callable) {
-    return (
-      <a href={`tel:+${digits}`} aria-label={label} className={className}>
-        {icon}
-      </a>
-    );
-  }
-  return (
-    <Link href={row.href} aria-label={label} className={className}>
-      {icon}
-    </Link>
-  );
-}
+export { Avatar, CallLink };
 
 /** One person in a desktop lane (compact) or in the phone call list (large, with note button). */
 export function PersonRow({
@@ -132,7 +64,15 @@ export function PersonRow({
         </Link>
       )}
 
-      {row.badge === undefined && <CallLink row={row} large={phoneList} />}
+      {row.badge === undefined && (
+        <CallLink
+          name={row.name}
+          phone={row.phone}
+          phoneValid={row.phoneValid}
+          fallbackHref={row.href}
+          large={phoneList}
+        />
+      )}
     </div>
   );
 }

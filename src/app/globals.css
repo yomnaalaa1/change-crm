@@ -38,6 +38,28 @@
   --row: #e9eefb;
   --switch-track: #dbe5ff;
 
+  /* Lead board columns and the status dot in each column heading */
+  --column: #dfe7fa;
+  --status-new: #14307a;
+  --status-no-answer: #4b2aa8;
+  --status-interested: #7a4a00;
+  --status-invited: #9d1c42;
+  --status-trial-booked: #14307a;
+  --status-came: #0f6b3f;
+  --status-thinking: #4b2aa8;
+
+  /* Pills inside a lead card */
+  --tag-neutral: #dbe5ff;
+  --tag-neutral-ink: #445080;
+  --tag-ladies: #ffd9e2;
+  --tag-ladies-ink: #9d1c42;
+  --tag-mixed: #dbe9ff;
+  --tag-mixed-ink: #14307a;
+  --tag-juniors: #d8f5e4;
+  --tag-juniors-ink: #0f6b3f;
+  --tag-money: #d8f5e4;
+  --tag-money-ink: #0f6b3f;
+
   /* Note button on the phone list */
   --note: #dbe5ff;
   --note-ink: #0b1b4d;
@@ -117,6 +139,28 @@
   /* Soft row inside lane cards and the academy switch track */
   --row: #24242e;
   --switch-track: #24242e;
+
+  /* Lead board columns and the status dot in each column heading */
+  --column: #101015;
+  --status-new: #ff7ab3;
+  --status-no-answer: #c7b3ff;
+  --status-interested: #ffc975;
+  --status-invited: #7ff0cb;
+  --status-trial-booked: #ff7ab3;
+  --status-came: #7ff0cb;
+  --status-thinking: #c7b3ff;
+
+  /* Pills inside a lead card */
+  --tag-neutral: #24242e;
+  --tag-neutral-ink: #b9b9c8;
+  --tag-ladies: #3a1026;
+  --tag-ladies-ink: #ff9cc7;
+  --tag-mixed: #261f45;
+  --tag-mixed-ink: #c7b3ff;
+  --tag-juniors: #0f3a2f;
+  --tag-juniors-ink: #7ff0cb;
+  --tag-money: #0f3a2f;
+  --tag-money-ink: #7ff0cb;
 
   /* Note button on the phone list */
   --note: #24242e;
@@ -225,12 +269,25 @@
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-soft: var(--whatsapp-soft);
 
-  --color-tag-ladies: #fce7f3;
-  --color-tag-ladies-ink: #9d174d;
-  --color-tag-mixed: #e0f2fe;
-  --color-tag-mixed-ink: #075985;
-  --color-tag-juniors: #dcfce7;
-  --color-tag-juniors-ink: #166534;
+  --color-column: var(--column);
+  --color-status-new: var(--status-new);
+  --color-status-no-answer: var(--status-no-answer);
+  --color-status-interested: var(--status-interested);
+  --color-status-invited: var(--status-invited);
+  --color-status-trial-booked: var(--status-trial-booked);
+  --color-status-came: var(--status-came);
+  --color-status-thinking: var(--status-thinking);
+
+  --color-tag-neutral: var(--tag-neutral);
+  --color-tag-neutral-ink: var(--tag-neutral-ink);
+  --color-tag-ladies: var(--tag-ladies);
+  --color-tag-ladies-ink: var(--tag-ladies-ink);
+  --color-tag-mixed: var(--tag-mixed);
+  --color-tag-mixed-ink: var(--tag-mixed-ink);
+  --color-tag-juniors: var(--tag-juniors);
+  --color-tag-juniors-ink: var(--tag-juniors-ink);
+  --color-tag-money: var(--tag-money);
+  --color-tag-money-ink: var(--tag-money-ink);
 
   --color-group-memberships: var(--group-memberships);
   --color-group-memberships-ink: var(--group-memberships-ink);

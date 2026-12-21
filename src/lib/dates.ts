@@ -200,6 +200,15 @@ export function formatMonthName(value: string): string {
   return MONTH_FULL_NAMES[month - 1] ?? '';
 }
 
+const WEEKDAY_SHORT_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+
+/** `2026-12-23` -> `Wed 23 Dec`, for a compact call date. */
+export function formatDateShort(value: string): string {
+  const { year, month, day } = parseDate(value);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  return `${WEEKDAY_SHORT_NAMES[weekday] ?? ''} ${day} ${MONTH_NAMES[month - 1] ?? ''}`;
+}
+
 /** Hour of the day (0-23) in Cairo. */
 export function cairoHour(moment: Date = new Date()): number {
   const hour = new Intl.DateTimeFormat('en-US', {
