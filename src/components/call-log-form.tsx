@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
@@ -19,6 +19,10 @@ interface CallLogFormProps {
   onSave: (input: CallLogInput) => Promise<void>;
   /** Today in Cairo as YYYY-MM-DD. Defaults to the real today. */
   today?: string;
+  /** Text of the save button. */
+  submitLabel?: string;
+  /** A second button beside Save, for example Skip. */
+  secondaryAction?: ReactNode;
 }
 
 type DateChoice = 'tomorrow' | 'in3' | 'week' | 'pick';
@@ -33,7 +37,12 @@ const DATE_CHOICES: readonly { id: DateChoice; label: string }[] = [
 const SAVE_ERROR = 'Could not save the call. Check your internet and try again.';
 
 /** Log a call in 2 taps: pick the result, pick the next date, save. */
-export function CallLogForm({ onSave, today }: CallLogFormProps) {
+export function CallLogForm({
+  onSave,
+  today,
+  submitLabel = 'Save call',
+  secondaryAction,
+}: CallLogFormProps) {
   const noteId = useId();
   const dateId = useId();
   const [result, setResult] = useState<CallResult | null>(null);
@@ -154,9 +163,12 @@ export function CallLogForm({ onSave, today }: CallLogFormProps) {
         </p>
       )}
 
-      <Button type="submit" disabled={saving} className="w-full">
-        {saving ? 'Saving…' : 'Save call'}
-      </Button>
+      <div className="flex gap-2">
+        {secondaryAction}
+        <Button type="submit" disabled={saving} className="flex-[2]">
+          {saving ? 'Saving…' : submitLabel}
+        </Button>
+      </div>
     </form>
   );
 }

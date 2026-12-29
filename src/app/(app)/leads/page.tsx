@@ -19,7 +19,8 @@ import { LeadBoard } from '@/features/leads/lead-board';
 import { LeadCard } from '@/features/leads/lead-card';
 import { LeadList } from '@/features/leads/lead-list';
 import { Pagination } from '@/features/leads/pagination';
-import { listLeads } from '@/features/leads/queries';
+import { findInQueue, listLeads, type QueueStep } from '@/features/leads/queries';
+import { queueHref } from '@/features/leads/queue';
 import type { LeadOverview } from '@/features/leads/schema';
 import { StatusChips } from '@/features/leads/status-chips';
 import { ViewToggle } from '@/features/leads/view-toggle';
@@ -59,9 +60,10 @@ export default async function LeadsPage({ searchParams }: LeadsPageProps) {
   const today = todayInCairo();
 
   let leads: LeadOverview[] = [];
+  let queue: QueueStep = { next: null, waiting: 0 };
   let failed = false;
   try {
-    leads = await listLeads(academy);
+    [leads, queue] = await Promise.all([listLeads(academy), findInQueue(academy, today)]);
   } catch {
     failed = true;
   }
@@ -107,6 +109,15 @@ export default async function LeadsPage({ searchParams }: LeadsPageProps) {
           </Link>
         </div>
       </header>
+
+      {queue.next !== null && (
+        <Link
+          href={queueHref(queue.next.id, { called: 0, skipped: 0, saved: null })}
+          className={buttonClassName('primary', 'w-full rounded-full sm:w-auto sm:self-start')}
+        >
+          Start calling ({queue.waiting})
+        </Link>
+      )}
 
       <FilterBar
         filters={filters}
