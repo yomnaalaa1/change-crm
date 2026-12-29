@@ -8,6 +8,7 @@ import {
   confirmPackageSchema,
   createLeadSchema,
   logCallSchema,
+  renameLeadSchema,
 } from '@/features/leads/schema';
 import { getAcademy } from '@/lib/academy-server';
 import { needsFollowUp } from '@/lib/lead-statuses';
@@ -92,6 +93,33 @@ export async function logCallAction(input: unknown): Promise<ActionResult> {
 
   revalidatePath('/leads');
   revalidatePath(`/leads/${call.leadId}`);
+  return { ok: true };
+}
+
+/** Add or fix the lead's name, for example when an import only had the phone number. */
+export async function renameLeadAction(input: unknown): Promise<ActionResult> {
+  const parsed = renameLeadSchema.safeParse(input);
+  if (!parsed.success) {
+    return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the form.' };
+  }
+  const { leadId, name } = parsed.data;
+
+  try {
+    const academy = await getAcademy();
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from('leads')
+      .update({ name })
+      .eq('id', leadId)
+      .eq('academy', academy)
+      .select('id');
+    if (error !== null || data.length === 0) return { ok: false, message: SAVE_ERROR };
+  } catch {
+    return { ok: false, message: SAVE_ERROR };
+  }
+
+  revalidatePath('/leads');
+  revalidatePath(`/leads/${leadId}`);
   return { ok: true };
 }
 
