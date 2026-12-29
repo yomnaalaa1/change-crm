@@ -20,8 +20,15 @@ const dateString = z
 
 // ---------------------------------------------------------------- what the forms send
 
+const leadName = z.string().trim().min(1, 'Type the name.').max(120, 'The name is too long.');
+
+export const renameLeadSchema = z.object({
+  leadId: z.uuid(),
+  name: leadName,
+});
+
 export const createLeadSchema = z.object({
-  name: z.string().trim().min(1, 'Type the name.').max(120, 'The name is too long.'),
+  name: leadName,
   /** Any way of writing the phone. It is cleaned on the server. Can be empty. */
   phone: z.string().trim().max(40, 'The phone number is too long.'),
   source: z.enum(LEAD_SOURCES),
