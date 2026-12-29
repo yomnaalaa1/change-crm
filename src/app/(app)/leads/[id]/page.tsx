@@ -7,8 +7,9 @@ import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
 import { Tag } from '@/components/ui/tag';
 import { Timeline } from '@/components/ui/timeline';
-import { confirmPackageAction, logCallAction } from '@/features/leads/actions';
+import { confirmPackageAction, logCallAction, renameLeadAction } from '@/features/leads/actions';
 import { LeadActionsPanel, type SuggestionView } from '@/features/leads/lead-actions-panel';
+import { LeadName } from '@/features/leads/lead-name';
 import {
   findInQueue,
   getLead,
@@ -115,7 +116,13 @@ export default async function LeadPage({ params, searchParams }: LeadPageProps) 
       )}
 
       <header className="space-y-2">
-        <h1 className="text-2xl font-extrabold text-ink">{lead.name}</h1>
+        <LeadName
+          key={lead.id}
+          leadId={lead.id}
+          name={lead.name}
+          phone={lead.phone}
+          renameLead={renameLeadAction}
+        />
         <div className="flex flex-wrap gap-1.5">
           <Tag tone={statusTone(lead.status)}>{lead.status}</Tag>
           <Tag>{lead.source}</Tag>
