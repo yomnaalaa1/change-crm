@@ -1,10 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
 import { CallLogForm, type CallLogInput } from '@/components/call-log-form';
-import { Button } from '@/components/ui/button';
+import { Button, buttonClassName } from '@/components/ui/button';
 import { Chip } from '@/components/ui/chip';
 import { SuggestionCard } from '@/components/ui/suggestion-card';
 import type { ActionResult } from '@/features/leads/actions';
@@ -29,6 +30,11 @@ interface LeadActionsPanelProps {
   packages: readonly PackageChoice[];
   /** The package already confirmed for this lead. */
   confirmedName: string | null;
+  /** Where to go in the queue after saving a call, or after skipping. */
+  afterSaveHref: string;
+  skipHref: string;
+  /** Name of the lead after this one. */
+  nextName: string | null;
   logCall: (input: unknown) => Promise<ActionResult>;
   confirmPackage: (input: unknown) => Promise<ActionResult>;
 }
@@ -39,6 +45,9 @@ export function LeadActionsPanel({
   suggestion,
   packages,
   confirmedName,
+  afterSaveHref,
+  skipHref,
+  nextName,
   logCall,
   confirmPackage,
 }: LeadActionsPanelProps) {
@@ -49,7 +58,7 @@ export function LeadActionsPanel({
   async function saveCall(input: CallLogInput) {
     const result = await logCall({ leadId, ...input });
     if (!result.ok) throw new Error(result.message);
-    router.refresh();
+    router.replace(afterSaveHref);
   }
 
   async function choose(packageId: string) {
@@ -126,7 +135,18 @@ export function LeadActionsPanel({
         <h2 id="log-call-heading" className="mb-3 text-base font-extrabold text-ink">
           Log a call
         </h2>
-        <CallLogForm onSave={saveCall} />
+        <CallLogForm
+          onSave={saveCall}
+          submitLabel="Save and next →"
+          secondaryAction={
+            <Link href={skipHref} replace className={buttonClassName('ghost', 'flex-1')}>
+              Skip
+            </Link>
+          }
+        />
+        <p className="mt-2 text-center text-[13px] font-semibold text-ink-muted">
+          {nextName === null ? 'This is the last lead' : `Next: ${nextName}`}
+        </p>
       </section>
     </div>
   );

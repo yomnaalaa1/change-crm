@@ -2,7 +2,6 @@ import { MessageCircle, Phone } from 'lucide-react';
 import { notFound } from 'next/navigation';
 import { z } from 'zod';
 
-import { BackLink } from '@/components/back-link';
 import { buttonClassName } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/error-state';
@@ -11,20 +10,30 @@ import { Timeline } from '@/components/ui/timeline';
 import { confirmPackageAction, logCallAction } from '@/features/leads/actions';
 import { LeadActionsPanel, type SuggestionView } from '@/features/leads/lead-actions-panel';
 import {
+  findInQueue,
   getLead,
   listPackages,
   listTimeline,
   suggestForLead,
   toPackageInfo,
+  type QueueStep,
 } from '@/features/leads/queries';
+import {
+  parseQueueParams,
+  queueHref,
+  queuePosition,
+  type QueueParams,
+} from '@/features/leads/queue';
+import { QueueHeader, SavedNotice } from '@/features/leads/queue-header';
 import type { LeadOverview, PackageRow, TimelineRow } from '@/features/leads/schema';
 import { getAcademy } from '@/lib/academy-server';
-import { cairoDateString, formatDateLong } from '@/lib/dates';
+import { cairoDateString, formatDateLong, todayInCairo } from '@/lib/dates';
 import { statusTone } from '@/lib/lead-statuses';
 import { packageTotal } from '@/lib/suggestion';
 
 interface LeadPageProps {
   params: Promise<{ id: string }>;
+  searchParams: Promise<QueueParams>;
 }
 
 interface LoadedLead {
@@ -32,24 +41,34 @@ interface LoadedLead {
   sold: PackageRow[];
   timeline: TimelineRow[];
   suggestion: SuggestionView | null;
+  queue: QueueStep;
+  saved: LeadOverview | null;
 }
 
-export default async function LeadPage({ params }: LeadPageProps) {
+export default async function LeadPage({ params, searchParams }: LeadPageProps) {
   const { id } = await params;
   if (!z.uuid().safeParse(id).success) notFound();
   const academy = await getAcademy();
+  const state = parseQueueParams(await searchParams);
 
   let loaded: LoadedLead | null = null;
   let failed = false;
   try {
     const lead = await getLead(academy, id);
     if (lead !== null) {
-      const [packages, timeline] = await Promise.all([listPackages(academy), listTimeline(id)]);
+      const [packages, timeline, queue, saved] = await Promise.all([
+        listPackages(academy),
+        listTimeline(id),
+        findInQueue(academy, todayInCairo(), { id, createdAt: lead.created_at }),
+        state.saved === null ? null : getLead(academy, state.saved),
+      ]);
       const found = await suggestForLead(academy, lead, packages);
       loaded = {
         lead,
         sold: packages.filter((item) => item.sold),
         timeline,
+        queue,
+        saved,
         suggestion:
           found === null
             ? null
@@ -72,12 +91,28 @@ export default async function LeadPage({ params }: LeadPageProps) {
   }
   if (loaded === null) notFound();
 
-  const { lead, sold, timeline, suggestion } = loaded;
+  const { lead, sold, timeline, suggestion, queue, saved } = loaded;
+  const nextId = queue.next?.id ?? null;
+  const { position, total, done } = queuePosition(state, queue.waiting);
+  const afterSaveHref = queueHref(nextId, { ...state, called: state.called + 1, saved: lead.id });
+  const skipHref = queueHref(nextId, { ...state, skipped: state.skipped + 1, saved: null });
   const validPhone = lead.phone_valid && lead.phone !== null ? lead.phone : null;
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <BackLink fallbackHref="/leads">Back</BackLink>
+      <QueueHeader position={position} total={total} done={done} />
+
+      {saved !== null && (
+        <SavedNotice
+          name={saved.name}
+          status={saved.status}
+          href={queueHref(saved.id, {
+            called: Math.max(0, state.called - 1),
+            skipped: state.skipped,
+            saved: null,
+          })}
+        />
+      )}
 
       <header className="space-y-2">
         <h1 className="text-2xl font-extrabold text-ink">{lead.name}</h1>
@@ -115,6 +150,10 @@ export default async function LeadPage({ params }: LeadPageProps) {
       </header>
 
       <LeadActionsPanel
+        key={lead.id}
+        afterSaveHref={afterSaveHref}
+        skipHref={skipHref}
+        nextName={queue.next?.name ?? null}
         leadId={lead.id}
         suggestion={suggestion}
         packages={sold.map((item) => ({

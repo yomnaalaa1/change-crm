@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+import { CLOSED_FOR_QUEUE, olderThanFilter, type QueueCursor } from '@/features/leads/queue';
 import {
   leadOverviewSchema,
   membershipRowSchema,
@@ -166,4 +167,37 @@ export async function findContactByPhone(
       .array(z.object({ id: z.uuid(), name: z.string(), status: z.string() }))
       .parse(leadsResult.data),
   };
+}
+
+export interface QueueStep {
+  next: { id: string; name: string } | null;
+  /** How many leads are waiting, including `next`. */
+  waiting: number;
+}
+
+/**
+ * The first lead waiting after `after` (or the top of the queue). The database does the
+ * counting, so the answer is right however many leads there are.
+ */
+export async function findInQueue(
+  academy: Academy,
+  today: string,
+  after?: QueueCursor,
+): Promise<QueueStep> {
+  const supabase = await createClient();
+  let query = supabase
+    .from('lead_overview')
+    .select('id,name', { count: 'exact' })
+    .eq('academy', academy)
+    .not('status', 'in', `(${CLOSED_FOR_QUEUE.map((status) => `"${status}"`).join(',')})`)
+    .or(`next_follow_up.is.null,next_follow_up.lte.${today}`);
+  if (after !== undefined) query = query.or(olderThanFilter(after));
+
+  const { data, error, count } = await query
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(1);
+  if (error !== null) fail();
+  const rows = z.array(z.object({ id: z.uuid(), name: z.string() })).parse(data);
+  return { next: rows[0] ?? null, waiting: count ?? rows.length };
 }
