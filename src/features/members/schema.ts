@@ -42,11 +42,8 @@ export const updateMemberSchema = z.object({
   personId: z.uuid(),
   contactId: z.uuid(),
   name: z.string().trim().min(1, 'Type the name.').max(120, 'The name is too long.'),
-  phone: z
-    .string()
-    .trim()
-    .min(1, 'Type the phone number.')
-    .max(40, 'The phone number is too long.'),
+  /** Can be empty (member with no phone yet): then the phone is left as it is. */
+  phone: z.string().trim().max(40, 'The phone number is too long.'),
   program: z.enum(PROGRAMS).nullable(),
   /** The latest membership. Null when the member has none. packageId null = keep the package. */
   membership: z

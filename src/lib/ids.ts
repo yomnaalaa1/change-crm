@@ -44,9 +44,11 @@ export function nextAcademyId(academy: Academy, existingIds: readonly string[]):
   return `${PREFIX[academy]}${highest + 1}`;
 }
 
+// Old Gold's numbers are never created here (they only come from the Gold's import).
+// Numbers have no leading zero and at most 6 digits, so the next-ID suggestion can never overflow.
 const MANUAL_ID_PATTERN: Record<Academy, RegExp> = {
-  change: /^(cf[0-9]+|[0-9]{4,5})$/,
-  xfit: /^x[0-9]+$/,
+  change: /^cf[1-9][0-9]{0,5}$/,
+  xfit: /^x[1-9][0-9]{0,5}$/,
 };
 
 /** Is this a well-formed ID that Yomna typed herself? Case does not matter. */
@@ -56,6 +58,6 @@ export function isValidManualId(academy: Academy, id: string): boolean {
 
 export function manualIdHint(academy: Academy): string {
   return academy === 'change'
-    ? "Use an ID like cf600, or a Gold's number with 4 or 5 digits."
+    ? "Use an ID like cf600. Old Gold's numbers are not created again."
     : 'Use an ID like x12.';
 }

@@ -71,3 +71,15 @@ describe('nextAcademyId — X Fit', () => {
     expect(nextAcademyId('xfit', ['cf599', '10618'])).toBe('x1');
   });
 });
+
+describe('manual ids', () => {
+  it("accepts cf and x numbers only, never new Gold's numbers", async () => {
+    const { isValidManualId } = await import('@/lib/ids');
+    expect(isValidManualId('change', ' CF700 ')).toBe(true);
+    expect(isValidManualId('change', '10744')).toBe(false);
+    expect(isValidManualId('change', 'cf0600')).toBe(false);
+    expect(isValidManualId('change', 'cf99999999999')).toBe(false);
+    expect(isValidManualId('xfit', 'x12')).toBe(true);
+    expect(isValidManualId('xfit', 'cf600')).toBe(false);
+  });
+});

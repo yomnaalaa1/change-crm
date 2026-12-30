@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { timelineRowSchema, type TimelineRow } from '@/features/leads/schema';
 import { memberOverviewSchema, type MemberOverview } from '@/features/members/schema';
 import type { Academy } from '@/lib/ids';
+import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { createClient } from '@/lib/supabase/server';
 
 const LOAD_ERROR = 'Could not load the data. Check your internet and try again.';
@@ -11,14 +12,15 @@ const MAX_MEMBERS = 5000;
 /** All members of one academy. With `archived` it lists the deleted ones instead. */
 export async function listMembers(academy: Academy, archived = false): Promise<MemberOverview[]> {
   const supabase = await createClient();
-  const base = supabase.from('member_overview').select('*').eq('academy', academy);
-  const { data, error } = await (
-    archived ? base.not('deleted_at', 'is', null) : base.is('deleted_at', null)
-  )
-    .order('end_date', { ascending: true, nullsFirst: false })
-    .limit(MAX_MEMBERS);
-  if (error !== null) throw new Error(LOAD_ERROR);
-  return z.array(memberOverviewSchema).parse(data);
+  const { rows, failed } = await fetchAllRows((from, to) => {
+    const base = supabase.from('member_overview').select('*').eq('academy', academy);
+    return (archived ? base.not('deleted_at', 'is', null) : base.is('deleted_at', null))
+      .order('end_date', { ascending: true, nullsFirst: false })
+      .order('id', { ascending: true })
+      .range(from, to);
+  }, MAX_MEMBERS);
+  if (failed) throw new Error(LOAD_ERROR);
+  return z.array(memberOverviewSchema).parse(rows);
 }
 
 export async function getMember(academy: Academy, id: string): Promise<MemberOverview | null> {

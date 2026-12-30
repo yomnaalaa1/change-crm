@@ -15,6 +15,7 @@ import {
 import { todayInCairo } from '@/lib/dates';
 import type { Academy } from '@/lib/ids';
 import { suggestPackage, type PackageInfo, type Suggestion } from '@/lib/suggestion';
+import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { createClient } from '@/lib/supabase/server';
 
 const LOAD_ERROR = 'Could not load the data. Check your internet and try again.';
@@ -27,14 +28,19 @@ function fail(): never {
 /** All leads of one academy, newest first. */
 export async function listLeads(academy: Academy): Promise<LeadOverview[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from('lead_overview')
-    .select('*')
-    .eq('academy', academy)
-    .order('created_at', { ascending: false })
-    .limit(MAX_LEADS);
-  if (error !== null) fail();
-  return z.array(leadOverviewSchema).parse(data);
+  const { rows, failed } = await fetchAllRows(
+    (from, to) =>
+      supabase
+        .from('lead_overview')
+        .select('*')
+        .eq('academy', academy)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(from, to),
+    MAX_LEADS,
+  );
+  if (failed) fail();
+  return z.array(leadOverviewSchema).parse(rows);
 }
 
 export async function getLead(academy: Academy, id: string): Promise<LeadOverview | null> {

@@ -90,6 +90,14 @@ export async function updatePackageAction(input: unknown): Promise<PackageAction
     if (error !== null) {
       return { ok: false, message: error.code === UNIQUE_VIOLATION ? NAME_TAKEN : SAVE_ERROR };
     }
+    // Memberships keep the package name as text. Keep it in step so a renamed package
+    // still matches its price and its suggestion.
+    const { error: renameError } = await supabase
+      .from('memberships')
+      .update({ package_name: parsed.data.name })
+      .eq('package_id', parsed.data.id)
+      .eq('academy', academy);
+    if (renameError !== null) return { ok: false, message: SAVE_ERROR };
   } catch {
     return { ok: false, message: SAVE_ERROR };
   }
