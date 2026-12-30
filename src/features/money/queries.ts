@@ -13,6 +13,7 @@ import {
   sumPaymentsInMonth,
 } from '@/lib/month';
 import { packageTotal } from '@/lib/suggestion';
+import { fetchAllRows } from '@/lib/supabase/fetch-all';
 import { createClient } from '@/lib/supabase/server';
 
 const LOAD_ERROR = 'Could not load the data. Check your internet and try again.';
@@ -24,18 +25,23 @@ export async function listPaymentsInMonth(academy: Academy, month: string): Prom
   const supabase = await createClient();
   const from = `${addDays(monthStart(month), -1)}T00:00:00Z`;
   const to = `${addDays(nextMonthStart(month), 1)}T00:00:00Z`;
-  const { data, error } = await supabase
-    .from('payments')
-    .select('id,amount_egp,method,receipt_no,paid_at,person_id,list_price_egp,discount_egp')
-    .eq('academy', academy)
-    .gte('paid_at', from)
-    .lt('paid_at', to)
-    .order('paid_at', { ascending: false })
-    .limit(2000);
-  if (error !== null) throw new Error(LOAD_ERROR);
+  const { rows, failed } = await fetchAllRows(
+    (start, end) =>
+      supabase
+        .from('payments')
+        .select('id,amount_egp,method,receipt_no,paid_at,person_id,list_price_egp,discount_egp')
+        .eq('academy', academy)
+        .gte('paid_at', from)
+        .lt('paid_at', to)
+        .order('paid_at', { ascending: false })
+        .order('id', { ascending: false })
+        .range(start, end),
+    5000,
+  );
+  if (failed) throw new Error(LOAD_ERROR);
   return z
     .array(paymentRowSchema)
-    .parse(data)
+    .parse(rows)
     .filter((payment) => sumPaymentsInMonth([payment], month) > 0);
 }
 

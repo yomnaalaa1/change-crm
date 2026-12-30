@@ -5,7 +5,8 @@ import { z } from 'zod';
 
 import {
   classifyRows,
-  parseImportText,
+  MAX_IMPORT_ROWS,
+  parseAllImportRows,
   type KnownPhones,
   type PreviewRow,
 } from '@/features/leads/import/parse';
@@ -92,9 +93,18 @@ async function findKnownPhones(academy: Academy, phones: readonly string[]): Pro
   return { leads, members };
 }
 
+class TooLongError extends Error {
+  constructor() {
+    super(
+      `The list has more than ${String(MAX_IMPORT_ROWS)} numbers. Split it and import in parts.`,
+    );
+  }
+}
+
 async function buildPreview(text: string): Promise<{ academy: Academy; rows: PreviewRow[] }> {
   const academy = await getAcademy();
-  const parsed = parseImportText(text);
+  const parsed = parseAllImportRows(text);
+  if (parsed.length > MAX_IMPORT_ROWS) throw new TooLongError();
   const phones = [...new Set(parsed.filter((r) => r.valid).map((r) => r.phone))];
   const known = await findKnownPhones(academy, phones);
   return { academy, rows: classifyRows(parsed, known) };
@@ -110,7 +120,8 @@ export async function previewImportAction(input: unknown): Promise<PreviewResult
       return { status: 'error', message: 'No phone numbers found. Paste one number per line.' };
     }
     return { status: 'ok', rows, counts: countRows(rows) };
-  } catch {
+  } catch (error) {
+    if (error instanceof TooLongError) return { status: 'error', message: error.message };
     return { status: 'error', message: SAVE_ERROR };
   }
 }
@@ -144,7 +155,11 @@ export async function importLeadsAction(input: unknown): Promise<ImportResult> {
       p_batch_id: batchId,
       p_rows: fresh.map((row) => ({ name: row.name, phone: row.phone })),
     });
-    if (error !== null) return { status: 'error', message: SAVE_ERROR };
+    if (error !== null) {
+      // Do not leave an empty batch behind.
+      await supabase.from('import_batches').delete().eq('id', batchId);
+      return { status: 'error', message: SAVE_ERROR };
+    }
 
     // The database is the final judge (two people could import at the same moment).
     const outcomes = z.array(z.object({ outcome: z.string() })).parse(data);
@@ -160,7 +175,8 @@ export async function importLeadsAction(input: unknown): Promise<ImportResult> {
 
     revalidatePath('/leads');
     return { status: 'done', counts, batchId };
-  } catch {
+  } catch (error) {
+    if (error instanceof TooLongError) return { status: 'error', message: error.message };
     return { status: 'error', message: SAVE_ERROR };
   }
 }

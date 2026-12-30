@@ -24,7 +24,7 @@ export const MAX_IMPORT_ROWS = 1000;
  * "Mona Ali, 0101 533 6450", "01015336450 Mona", "Mona;201015336450" and a bare number all work.
  * A header line with no phone (for example "name,phone") is ignored.
  */
-export function parseImportText(text: string): ImportRow[] {
+export function parseAllImportRows(text: string): ImportRow[] {
   const rows: ImportRow[] = [];
   const lines = text.split(/\r\n|\n|\r/);
 
@@ -53,7 +53,12 @@ export function parseImportText(text: string): ImportRow[] {
     });
   });
 
-  return rows.slice(0, MAX_IMPORT_ROWS);
+  return rows;
+}
+
+/** The first 1000 rows. Use `parseAllImportRows` to find out if the list was longer. */
+export function parseImportText(text: string): ImportRow[] {
+  return parseAllImportRows(text).slice(0, MAX_IMPORT_ROWS);
 }
 
 export type PreviewLabel =

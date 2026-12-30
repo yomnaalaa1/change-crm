@@ -118,6 +118,9 @@ export async function createMemberAction(input: unknown): Promise<CreateMemberRe
     if (error?.code === UNIQUE_VIOLATION) {
       return { status: 'error', message: 'This receipt number was already used.' };
     }
+    if (error?.message.includes('Duplicate payment') === true) {
+      return { status: 'error', message: 'This payment was just saved. Check the member first.' };
+    }
     if (error !== null || typeof data !== 'string') {
       return { status: 'error', message: SAVE_ERROR };
     }
@@ -188,9 +191,7 @@ export async function updateMemberAction(input: unknown): Promise<UpdateMemberRe
   }
   const { personId, contactId, name, program, membership } = parsed.data;
   const phone = normalizePhone(parsed.data.phone);
-  if (!phone.valid) {
-    return { ok: false, message: phone.reason ?? 'This phone number does not look right.' };
-  }
+  const hasPhone = parsed.data.phone !== '';
 
   try {
     const academy = await getAcademy();
@@ -198,7 +199,8 @@ export async function updateMemberAction(input: unknown): Promise<UpdateMemberRe
       return { ok: false, message: 'X Fit has no programs.' };
     }
 
-    const existing = await findContactByPhone(academy, phone.value);
+    // A wrong or missing phone must not stop Yomna from editing the name or the membership.
+    const existing = phone.valid ? await findContactByPhone(academy, phone.value) : null;
     if (existing !== null && existing.contactId !== contactId) {
       const who = existing.people.map((person) => person.name).join(', ');
       return {
@@ -218,12 +220,19 @@ export async function updateMemberAction(input: unknown): Promise<UpdateMemberRe
     if (error !== null || data.length === 0) return { ok: false, message: SAVE_ERROR };
 
     // The phone belongs to the family contact, so brothers and sisters share the change.
-    const { error: phoneError } = await supabase
-      .from('contacts')
-      .update({ phone: phone.value, phone_valid: true, phone_note: null })
-      .eq('id', contactId)
-      .eq('academy', academy);
-    if (phoneError !== null) return { ok: false, message: SAVE_ERROR };
+    // An empty phone leaves it as it is. A wrong one is kept but marked "needs checking".
+    if (hasPhone) {
+      const { error: phoneError } = await supabase
+        .from('contacts')
+        .update({
+          phone: phone.value,
+          phone_valid: phone.valid,
+          phone_note: phone.valid ? null : phone.reason,
+        })
+        .eq('id', contactId)
+        .eq('academy', academy);
+      if (phoneError !== null) return { ok: false, message: SAVE_ERROR };
+    }
 
     if (membership !== null) {
       // Only the latest membership is edited. Older ones are history.

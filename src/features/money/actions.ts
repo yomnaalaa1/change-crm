@@ -14,6 +14,14 @@ import { createClient } from '@/lib/supabase/server';
 const SAVE_ERROR = 'Could not save. Check your internet and try again.';
 const UNIQUE_VIOLATION = '23505';
 
+function saleErrorMessage(error: { code?: string; message?: string }): string {
+  if (error.code === UNIQUE_VIOLATION) return 'This receipt number was already used.';
+  if (error.message?.includes('Duplicate payment') === true) {
+    return 'This payment was just saved. Check the member before saving it again.';
+  }
+  return SAVE_ERROR;
+}
+
 export type ActionResult = { ok: true } | { ok: false; message: string };
 
 export async function setTargetAction(input: unknown): Promise<ActionResult> {
@@ -75,8 +83,7 @@ export async function recordSaleAction(input: unknown): Promise<ActionResult> {
     if (error !== null) {
       return {
         ok: false,
-        message:
-          error.code === UNIQUE_VIOLATION ? 'This receipt number was already used.' : SAVE_ERROR,
+        message: saleErrorMessage(error),
       };
     }
   } catch {

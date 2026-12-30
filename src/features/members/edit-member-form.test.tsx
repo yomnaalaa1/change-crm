@@ -139,9 +139,9 @@ describe('updateMemberSchema', () => {
     expect(updateMemberSchema.safeParse(valid).success).toBe(true);
   });
 
-  it('refuses an empty name, an empty phone, and a bad program', () => {
+  it('refuses an empty name and a bad program, and allows an empty phone', () => {
     expect(updateMemberSchema.safeParse({ ...valid, name: '   ' }).success).toBe(false);
-    expect(updateMemberSchema.safeParse({ ...valid, phone: '' }).success).toBe(false);
+    expect(updateMemberSchema.safeParse({ ...valid, phone: '' }).success).toBe(true);
     expect(updateMemberSchema.safeParse({ ...valid, program: 'Seniors' }).success).toBe(false);
   });
 });
